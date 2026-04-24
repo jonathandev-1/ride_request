@@ -1,14 +1,17 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MockMap } from "@/components/dashboard/MockMap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { MapPin, Search, Clock, CreditCard, ChevronRight, Car, User } from "lucide-react";
+import { MapPin, Search, Clock, CreditCard, ChevronRight, Car, User, Sparkles, Navigation as NavigationIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 const rideOptions = [
   { id: 'standard', name: 'Standard', price: '$12.50', time: '4 min', icon: Car, color: 'bg-primary' },
@@ -21,11 +24,16 @@ export default function DashboardPage() {
   const [destination, setDestination] = useState("");
   const [step, setStep] = useState(1); // 1: Input, 2: Select Ride, 3: Tracking
   const [selectedRide, setSelectedRide] = useState(rideOptions[0]);
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleRequestRide = () => {
     if (!pickup || !destination) {
-      toast({ title: "Error", description: "Please enter both pickup and destination." });
+      toast({ title: "Details Required", description: "Please enter both pickup and destination." });
       return;
     }
     setStep(2);
@@ -34,7 +42,6 @@ export default function DashboardPage() {
   const handleConfirmRide = () => {
     toast({ title: "Ride Requested", description: "Searching for nearby drivers..." });
     setStep(3);
-    // Simulate finding a driver
     setTimeout(() => {
       toast({ title: "Driver Assigned", description: "John is on his way in a White Tesla." });
     }, 2000);
@@ -46,68 +53,89 @@ export default function DashboardPage() {
     setDestination("");
   };
 
+  if (!mounted) return null;
+
   return (
-    <div className="relative h-full flex flex-col sm:flex-row">
+    <div className="relative h-screen flex flex-col sm:flex-row bg-slate-50 overflow-hidden">
       {/* Map Background */}
-      <div className="flex-1 relative order-2 sm:order-1 min-h-[40vh] sm:min-h-0">
+      <div className="flex-1 relative order-2 sm:order-1 h-full">
         <MockMap />
       </div>
 
       {/* Floating Control Panel */}
-      <div className="w-full sm:w-[400px] bg-background/95 sm:bg-transparent backdrop-blur-sm sm:backdrop-blur-none p-4 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto">
-        <Card className="glass-card mb-4 border-none shadow-2xl overflow-hidden">
-          <CardHeader className="bg-primary text-primary-foreground pb-4">
-            <CardTitle className="text-xl flex items-center gap-2">
-              <Car className="h-5 w-5" /> VoyageConnect
-            </CardTitle>
+      <div className="w-full sm:w-[420px] bg-background/95 sm:bg-white/90 backdrop-blur-xl p-4 sm:p-6 sm:absolute sm:top-4 sm:left-4 z-20 h-fit sm:h-[calc(100vh-2rem)] order-1 sm:order-2 overflow-auto sm:rounded-3xl sm:shadow-2xl border-none">
+        <Card className="border-none shadow-none bg-transparent">
+          <CardHeader className="p-0 pb-6">
+            <div className="flex items-center gap-3">
+              <div className="bg-primary p-2 rounded-xl text-white">
+                <Car className="h-6 w-6" />
+              </div>
+              <div>
+                <CardTitle className="text-2xl font-black text-primary tracking-tight">VoyageConnect</CardTitle>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Premium Mobility</p>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="pt-6 space-y-4">
+          <CardContent className="p-0 space-y-6">
             {step === 1 && (
-              <>
-                <div className="space-y-4 relative">
-                  <div className="absolute left-6 top-10 bottom-10 w-0.5 bg-muted-foreground/20 z-0" />
-                  <div className="flex items-center gap-3 relative z-10">
-                    <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                      <div className="w-2 h-2 rounded-full bg-white" />
+              <div className="animate-in fade-in slide-in-from-left-4 duration-500">
+                <div className="space-y-4 relative mb-6">
+                  <div className="absolute left-6 top-10 bottom-10 w-0.5 bg-muted-foreground/10 z-0" />
+                  <div className="flex items-center gap-4 relative z-10">
+                    <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center shrink-0 border border-secondary/20">
+                      <div className="w-3 h-3 rounded-full bg-secondary" />
                     </div>
                     <div className="flex-1 space-y-1">
-                      <Label htmlFor="pickup" className="text-xs uppercase font-bold text-muted-foreground tracking-wider">Pickup</Label>
+                      <Label className="text-[10px] uppercase font-black text-muted-foreground tracking-widest ml-1">Current Location</Label>
                       <Input 
-                        id="pickup" 
-                        placeholder="Current Location" 
-                        className="bg-muted/50 border-none focus-visible:ring-secondary"
+                        placeholder="Pickup Point" 
+                        className="h-12 bg-white/50 border-none shadow-sm focus-visible:ring-secondary text-base rounded-xl"
                         value={pickup}
                         onChange={(e) => setPickup(e.target.value)}
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 relative z-10">
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
-                      <MapPin className="h-3 w-3 text-white" />
+                  <div className="flex items-center gap-4 relative z-10">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
+                      <MapPin className="h-5 w-5 text-primary" />
                     </div>
                     <div className="flex-1 space-y-1">
-                      <Label htmlFor="destination" className="text-xs uppercase font-bold text-muted-foreground tracking-wider">Destination</Label>
+                      <Label className="text-[10px] uppercase font-black text-muted-foreground tracking-widest ml-1">Destination</Label>
                       <Input 
-                        id="destination" 
                         placeholder="Where to?" 
-                        className="bg-muted/50 border-none focus-visible:ring-primary"
+                        className="h-12 bg-white/50 border-none shadow-sm focus-visible:ring-primary text-base rounded-xl"
                         value={destination}
                         onChange={(e) => setDestination(e.target.value)}
                       />
                     </div>
                   </div>
                 </div>
-                <Button className="w-full h-12 text-lg shadow-lg" onClick={handleRequestRide}>
-                  Find a Ride
+
+                <div className="space-y-3 mb-6">
+                  <p className="text-xs font-bold text-muted-foreground uppercase ml-1">Saved Locations</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="justify-start gap-2 h-12 rounded-xl border-dashed">
+                      <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500">🏠</div>
+                      Home
+                    </Button>
+                    <Button variant="outline" className="justify-start gap-2 h-12 rounded-xl border-dashed">
+                      <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">💼</div>
+                      Work
+                    </Button>
+                  </div>
+                </div>
+
+                <Button className="w-full h-14 text-lg font-bold shadow-xl shadow-primary/20 rounded-2xl" onClick={handleRequestRide}>
+                  Find Available Rides
                 </Button>
-              </>
+              </div>
             )}
 
             {step === 2 && (
-              <>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-bold">Select Ride</h3>
-                  <Badge variant="outline" className="text-primary border-primary">Estimated Fare</Badge>
+              <div className="animate-in fade-in slide-in-from-right-4 duration-500 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-black">Choose a Ride</h3>
+                  <Badge variant="outline" className="rounded-lg border-primary/20 bg-primary/5 text-primary">All Prices Included</Badge>
                 </div>
                 <div className="space-y-3">
                   {rideOptions.map((option) => (
@@ -115,93 +143,115 @@ export default function DashboardPage() {
                       key={option.id}
                       onClick={() => setSelectedRide(option)}
                       className={cn(
-                        "flex items-center gap-4 p-4 rounded-xl cursor-pointer border-2 transition-all",
-                        selectedRide.id === option.id ? "border-primary bg-primary/5 shadow-md" : "border-transparent bg-muted/30 hover:bg-muted/50"
+                        "flex items-center gap-4 p-4 rounded-2xl cursor-pointer border-2 transition-all duration-300",
+                        selectedRide.id === option.id ? "border-primary bg-primary/5 shadow-xl scale-[1.02]" : "border-transparent bg-white shadow-sm hover:shadow-md"
                       )}
                     >
-                      <div className={cn("w-12 h-12 rounded-lg flex items-center justify-center text-white", option.color)}>
-                        <option.icon className="h-6 w-6" />
+                      <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg", option.color)}>
+                        <option.icon className="h-7 w-7" />
                       </div>
                       <div className="flex-1">
-                        <div className="font-bold flex items-center gap-2">
+                        <div className="font-bold text-lg flex items-center gap-2">
                           {option.name}
-                          {option.id === 'standard' && <Badge className="text-[10px] h-4">Best Value</Badge>}
+                          {option.id === 'standard' && <Badge className="text-[9px] h-4 rounded px-1">Best Value</Badge>}
                         </div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {option.time} away
+                        <div className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
+                          <Clock className="h-3 w-3" /> {option.time} • Arriving soon
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-primary">{option.price}</div>
-                        <div className="text-[10px] text-muted-foreground">Incl. taxes</div>
+                        <div className="text-xl font-black text-primary">{option.price}</div>
+                        <div className="text-[10px] text-muted-foreground font-bold">ESTIMATED</div>
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="flex items-center gap-2 pt-4">
-                  <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>Back</Button>
-                  <Button className="flex-[2]" onClick={handleConfirmRide}>Confirm {selectedRide.name}</Button>
+                <div className="flex items-center gap-3 pt-4">
+                  <Button variant="ghost" className="h-14 w-14 rounded-2xl bg-muted/50" onClick={() => setStep(1)}>
+                    <ChevronRight className="h-6 w-6 rotate-180" />
+                  </Button>
+                  <Button className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20" onClick={handleConfirmRide}>
+                    Confirm {selectedRide.name}
+                  </Button>
                 </div>
-              </>
+              </div>
             )}
 
             {step === 3 && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-4 bg-primary/10 p-4 rounded-xl">
+              <div className="animate-in fade-in slide-in-from-bottom-8 duration-500 space-y-6">
+                <div className="flex items-center gap-4 bg-primary p-6 rounded-3xl text-white shadow-2xl relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl" />
                   <div className="relative">
                     <Image 
-                      src="https://picsum.photos/seed/driver1/100/100" 
+                      src="https://picsum.photos/seed/driver1/120/120" 
                       alt="Driver" 
-                      width={64} 
-                      height={64} 
-                      className="rounded-full border-2 border-white shadow-md"
+                      width={80} 
+                      height={80} 
+                      className="rounded-2xl border-4 border-white/20 shadow-2xl"
+                      data-ai-hint="man portrait"
                     />
-                    <div className="absolute -bottom-1 -right-1 bg-yellow-400 text-xs font-bold px-1.5 rounded flex items-center gap-1">
+                    <div className="absolute -bottom-2 -right-2 bg-yellow-400 text-black text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border-2 border-primary">
                       ★ 4.9
                     </div>
                   </div>
                   <div className="flex-1">
-                    <div className="font-bold text-lg">John Doe</div>
-                    <div className="text-sm text-muted-foreground">White Tesla Model 3</div>
-                    <div className="text-sm font-bold text-primary uppercase">ABC-1234</div>
+                    <div className="text-xs opacity-80 font-black uppercase tracking-widest mb-1">Your Driver</div>
+                    <div className="text-2xl font-black leading-none mb-1">John Doe</div>
+                    <div className="text-sm opacity-90 font-medium">White Tesla Model 3</div>
+                    <div className="mt-2 inline-block bg-white/20 px-3 py-1 rounded-lg text-xs font-black tracking-widest uppercase">
+                      ABC-1234
+                    </div>
                   </div>
-                  <Button size="icon" variant="outline" className="rounded-full h-10 w-10 border-primary text-primary hover:bg-primary/10">
-                    <Navigation className="h-4 w-4" />
-                  </Button>
                 </div>
                 
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge className="bg-green-500 hover:bg-green-600">Heading to Pickup</Badge>
+                <div className="bg-white rounded-3xl p-6 shadow-xl space-y-6 border border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Status</div>
+                      <div className="font-bold text-primary flex items-center gap-2">
+                         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                         En Route to Pickup
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Wait Time</div>
+                      <div className="text-2xl font-black text-primary">4 min</div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Estimated Arrival</span>
-                    <span className="font-bold">4 mins</span>
+                  <div className="w-full bg-muted rounded-full h-3 relative overflow-hidden">
+                    <div className="bg-primary h-full rounded-full w-1/3 transition-all duration-1000 animate-pulse" />
                   </div>
-                  <div className="w-full bg-muted rounded-full h-2">
-                    <div className="bg-primary h-full rounded-full w-1/3 transition-all duration-1000" />
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold">
+                      <User className="h-5 w-5" /> Message
+                    </Button>
+                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold">
+                      <CreditCard className="h-5 w-5" /> Payment
+                    </Button>
                   </div>
                 </div>
 
-                <Button variant="destructive" className="w-full" onClick={reset}>Cancel Ride</Button>
+                <Button variant="ghost" className="w-full text-destructive font-bold h-12 hover:bg-destructive/5" onClick={reset}>
+                  Cancel Ride
+                </Button>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Quick Tips or Rewards Card */}
         {step === 1 && (
-          <Card className="glass-card border-none shadow-lg mt-4 bg-secondary text-white">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="bg-white/20 p-2 rounded-lg">
+          <Card className="mt-6 border-none shadow-2xl bg-gradient-to-br from-secondary to-blue-600 text-white rounded-3xl overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-white/20 rounded-full -mr-12 -mt-12 blur-2xl" />
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
                 <CreditCard className="h-6 w-6" />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-bold">10% Off your next 5 rides</div>
-                <div className="text-[10px] opacity-80">Use code CONNECT10 during checkout</div>
+                <div className="text-lg font-black leading-tight">Special Offer</div>
+                <div className="text-xs font-bold opacity-80 uppercase tracking-widest mt-1">10% Off • Code: VOYAGE10</div>
               </div>
-              <ChevronRight className="h-5 w-5 opacity-50" />
+              <ChevronRight className="h-6 w-6 opacity-50" />
             </CardContent>
           </Card>
         )}
@@ -209,7 +259,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-import { Sparkles, Navigation as NavigationIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import Image from "next/image";

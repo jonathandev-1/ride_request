@@ -1,10 +1,11 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 230 20% 96%; /* #F0F1F5 */
+    --background: 230 20% 98%; /* #F8F9FC */
     --foreground: 230 15% 10%;
     --card: 0 0% 100%;
     --card-foreground: 230 15% 10%;
@@ -14,16 +15,16 @@
     --primary-foreground: 210 40% 98%;
     --secondary: 199 82% 60%; /* #47B5EB */
     --secondary-foreground: 210 40% 98%;
-    --muted: 230 10% 90%;
-    --muted-foreground: 230 10% 40%;
+    --muted: 230 10% 92%;
+    --muted-foreground: 230 10% 45%;
     --accent: 199 82% 60%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 230 15% 90%;
-    --input: 230 15% 90%;
+    --border: 230 15% 92%;
+    --input: 230 15% 92%;
     --ring: 230 65% 45%;
-    --radius: 1rem;
+    --radius: 1.25rem;
     --chart-1: 230 65% 45%;
     --chart-2: 199 82% 60%;
     --chart-3: 197 37% 24%;
@@ -32,24 +33,24 @@
   }
 
   .dark {
-    --background: 230 20% 10%;
+    --background: 230 20% 8%;
     --foreground: 210 40% 98%;
-    --card: 230 20% 12%;
+    --card: 230 20% 10%;
     --card-foreground: 210 40% 98%;
-    --popover: 230 20% 12%;
+    --popover: 230 20% 10%;
     --popover-foreground: 210 40% 98%;
     --primary: 230 65% 55%;
     --primary-foreground: 230 15% 10%;
     --secondary: 199 82% 60%;
     --secondary-foreground: 230 15% 10%;
-    --muted: 230 20% 20%;
+    --muted: 230 20% 18%;
     --muted-foreground: 230 10% 65%;
     --accent: 199 82% 60%;
     --accent-foreground: 230 15% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 230 20% 20%;
-    --input: 230 20% 20%;
+    --border: 230 20% 18%;
+    --input: 230 20% 18%;
     --ring: 230 65% 55%;
   }
 }
@@ -59,14 +60,29 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-background text-foreground font-body antialiased selection:bg-primary/20 selection:text-primary;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-headline;
   }
 }
 
 .map-gradient {
-  background: radial-gradient(circle at center, transparent 0%, rgba(40, 65, 189, 0.05) 100%);
+  background: radial-gradient(circle at center, transparent 0%, rgba(40, 65, 189, 0.03) 100%);
 }
 
 .glass-card {
-  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
+  @apply bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/40 transition-colors;
 }
