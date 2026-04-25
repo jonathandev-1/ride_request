@@ -7,7 +7,7 @@ import { MapPin, Calendar, Star, Inbox, Car, Trash2, Loader2 } from "lucide-reac
 import { cn } from "@/frontend/lib/utils";
 import Link from "next/link";
 import { Button } from "@/frontend/components/ui/button";
-import { Backend } from "@/backend/server";
+import { Backend } from "@/frontend/lib/api-client";
 
 export default function HistoryPage() {
   const [rides, setRides] = useState<any[]>([]);
@@ -36,7 +36,7 @@ export default function HistoryPage() {
     return (
       <div className="container max-w-2xl mx-auto p-8 flex flex-col items-center justify-center min-h-[50vh] space-y-4">
         <Loader2 className="h-12 w-12 text-primary animate-spin" />
-        <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Connecting to Backend...</p>
+        <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Loading Terminal Logs...</p>
       </div>
     );
   }
@@ -49,8 +49,8 @@ export default function HistoryPage() {
           <p className="text-muted-foreground text-sm font-medium">Review your past performance and earnings.</p>
         </div>
         {rides.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearHistory} className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl font-bold">
-            <Trash2 className="h-4 w-4 mr-2" /> WIPE LOGS
+          <Button variant="ghost" size="sm" onClick={clearHistory} className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl font-bold uppercase text-[10px] tracking-widest">
+            <Trash2 className="h-4 w-4 mr-2" /> Wipe Terminal
           </Button>
         )}
       </div>
@@ -61,14 +61,14 @@ export default function HistoryPage() {
             <Inbox className="h-16 w-16" />
           </div>
           <div className="space-y-2 max-w-xs px-4">
-            <h3 className="text-xl font-bold text-slate-900">No Missions Completed</h3>
+            <h3 className="text-xl font-bold text-slate-900">No Missions Logged</h3>
             <p className="text-sm text-slate-500 leading-relaxed font-medium">
-              Your completed journeys will appear here once you take your first ride with Voyage.
+              Your completed journeys will appear here once you initiate your first trip.
             </p>
           </div>
           <Link href="/dashboard">
             <Button className="rounded-full h-14 px-10 font-black uppercase tracking-widest gap-2 shadow-2xl shadow-primary/30">
-              <Car className="h-5 w-5" /> Start First Mission
+              <Car className="h-5 w-5" /> Start New Mission
             </Button>
           </Link>
         </Card>

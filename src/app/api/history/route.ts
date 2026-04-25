@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
-import { RideService } from '@/backend/services/ride-service';
+import { RideService } from '@/frontend/services/ride-service';
 
-/**
- * Handle GET - Gusoma amateka y'ingendo
- */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const userId = searchParams.get('userId');
@@ -13,7 +10,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Database Query Simulation
     const rides = await RideService.getRides();
     return NextResponse.json(rides);
   } catch (error) {

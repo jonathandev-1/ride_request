@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
-import { RideService } from '@/backend/services/ride-service';
+import { RideService } from '@/frontend/services/ride-service';
 
-/**
- * Handle POST - Kurema urugendo nshya
- */
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -24,7 +21,6 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString()
     };
 
-    // Database Operation
     await RideService.saveRide(newRide);
 
     return NextResponse.json(newRide, { status: 201 });

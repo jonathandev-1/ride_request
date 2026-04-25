@@ -23,7 +23,7 @@ import {
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
 import Image from "next/image";
-import { Backend } from "@/backend/server";
+import { Backend } from "@/frontend/lib/api-client";
 
 export default function DashboardPage() {
   const { toast } = useToast();
@@ -47,7 +47,6 @@ export default function DashboardPage() {
     setStatus('requesting');
     
     try {
-      // Guhamagara Backend Server JS (API Bridge)
       const newRide = await Backend.rides.saveRide({
         destination,
         fare: `RWF ${Number(fare).toLocaleString()}`,
@@ -62,7 +61,7 @@ export default function DashboardPage() {
       toast({ 
         variant: "destructive", 
         title: "Connection Error", 
-        description: "Failed to communicate with Voyage Server." 
+        description: "Failed to communicate with Terminal Server." 
       });
       setStatus('idle');
     }
@@ -77,11 +76,8 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
-      {/* Map View */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap destination={activeRide?.destination || destination} isSystemActive={isSystemActive} />
-        
-        {/* System Toggle Overlay */}
         <div className="absolute top-6 right-6 z-30 pointer-events-auto">
           <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
             <div className={cn(
@@ -105,11 +101,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Control Terminal Sidebar */}
       <div className="w-full sm:w-[460px] p-4 sm:p-6 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto pointer-events-none">
         <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-3xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[3rem] shadow-[0_40px_80px_rgba(0,0,0,0.5)] border border-white/10 flex flex-col overflow-hidden text-white">
           <div className="p-10 flex flex-col h-full">
-            {/* Header */}
             <div className="flex items-center justify-between mb-12">
               <div className="flex items-center gap-4">
                 <div className="bg-primary p-3 rounded-2xl shadow-xl shadow-primary/40 rotate-3">
@@ -125,14 +119,13 @@ export default function DashboardPage() {
               </Badge>
             </div>
 
-            {/* UI States */}
             {!isSystemActive ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in zoom-in duration-500">
                 <div className="w-24 h-24 bg-white/5 rounded-[2.5rem] flex items-center justify-center border border-white/10">
                   <XCircle className="h-10 w-10 text-destructive" />
                 </div>
                 <h2 className="text-2xl font-black">System Locked</h2>
-                <p className="text-slate-400 text-sm max-w-[200px] mx-auto font-medium">Please activate the system switch to access driver controls.</p>
+                <p className="text-slate-400 text-sm max-w-[200px] mx-auto font-medium uppercase tracking-widest">Activate terminal to proceed.</p>
               </div>
             ) : status === 'idle' ? (
               <div className="space-y-10 animate-in slide-in-from-left-8">
@@ -190,6 +183,7 @@ export default function DashboardPage() {
                     width={80} 
                     height={80} 
                     className="rounded-3xl border-4 border-white/20 relative z-10"
+                    data-ai-hint="customer portrait"
                   />
                   <div className="relative z-10">
                     <p className="text-[10px] opacity-60 font-black uppercase tracking-widest mb-1">Active Passenger</p>
@@ -228,7 +222,6 @@ export default function DashboardPage() {
               </div>
             )}
             
-            {/* Footer */}
             <div className="mt-auto pt-10 text-center">
                <p className="text-[10px] text-slate-600 font-black uppercase tracking-[0.4em]">Encrypted Session • Kigali Hub</p>
             </div>

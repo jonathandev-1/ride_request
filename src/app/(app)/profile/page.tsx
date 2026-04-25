@@ -8,15 +8,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/frontend/components/ui/av
 import { CreditCard, Shield, Bell, LogOut, ChevronRight, User, HelpCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/frontend/lib/utils";
-import { Backend } from "@/backend/server";
-import { UserProfile } from "@/backend/services/user-service";
+import { Backend } from "@/frontend/lib/api-client";
+import { UserProfile } from "@/frontend/services/user-service";
 
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    // Fetch profile data from our Backend Server Logic
     const userData = Backend.users.getProfile();
     setProfile(userData);
   }, []);
