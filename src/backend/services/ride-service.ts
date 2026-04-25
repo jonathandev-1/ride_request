@@ -1,45 +1,34 @@
-
-import { db } from "@/lib/firebase"; // Assuming firebase is initialized
-import { collection, addDoc, getDocs, query, where, orderBy, Timestamp } from "firebase/firestore";
+/**
+ * @fileOverview Ride Service
+ * Manages ride data logic. Currently uses localStorage for prototype persistence.
+ */
 
 export interface Ride {
-  id?: string;
-  userId: string;
-  pickup: string;
+  id: string;
   destination: string;
-  status: 'pending' | 'active' | 'completed' | 'cancelled';
   fare: string;
-  createdAt: any;
-  driverId?: string;
+  customerName: string;
+  status: 'pending' | 'active' | 'completed' | 'cancelled';
+  createdAt: string;
+  pickup: string;
 }
 
 export const RideService = {
-  async createRide(rideData: Omit<Ride, 'id' | 'createdAt' | 'status'>) {
+  saveRide: (ride: Ride) => {
     try {
-      const docRef = await addDoc(collection(db, "rides"), {
-        ...rideData,
-        status: 'pending',
-        createdAt: Timestamp.now(),
-      });
-      return { id: docRef.id, ...rideData };
+      const saved = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
+      localStorage.setItem('voyage_rides', JSON.stringify([ride, ...saved]));
     } catch (error) {
-      console.error("Error creating ride:", error);
-      throw error;
+      console.error("Failed to save ride locally:", error);
     }
   },
 
-  async getRidesByUser(userId: string) {
+  getRides: (): Ride[] => {
     try {
-      const q = query(
-        collection(db, "rides"),
-        where("userId", "==", userId),
-        orderBy("createdAt", "desc")
-      );
-      const querySnapshot = await getDocs(q);
-      return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ride));
+      return JSON.parse(localStorage.getItem('voyage_rides') || '[]');
     } catch (error) {
-      console.error("Error fetching rides:", error);
-      throw error;
+      console.error("Failed to fetch rides locally:", error);
+      return [];
     }
   }
 };

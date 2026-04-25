@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -24,6 +23,7 @@ import {
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
 import Image from "next/image";
+import { Backend } from "@/backend/server";
 
 export default function DashboardPage() {
   const { toast } = useToast();
@@ -52,7 +52,7 @@ export default function DashboardPage() {
         destination,
         fare: `$${fare}`,
         customerName: "Alice Keza",
-        status: 'on_way',
+        status: 'completed',
         createdAt: new Date().toISOString(),
         pickup: "Current Location",
       };
@@ -60,9 +60,8 @@ export default function DashboardPage() {
       setActiveRide(newRide);
       setStatus('active');
       
-      // Save to local history for the history page
-      const saved = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
-      localStorage.setItem('voyage_rides', JSON.stringify([{ ...newRide, status: 'completed' }, ...saved]));
+      // Use backend service to save ride
+      Backend.rides.saveRide(newRide);
       
       toast({ title: "Trip Started", description: `Heading to ${destination}` });
     }, 1500);
