@@ -7,7 +7,7 @@ import { Input } from "@/frontend/components/ui/input";
 import { Button } from "@/frontend/components/ui/button";
 import { Label } from "@/frontend/components/ui/label";
 import { Badge } from "@/frontend/components/ui/badge";
-import { Switch } from "@/frontend/components/ui/switch";
+import { Switch } from "@/frontend/frontend/components/ui/switch";
 import { 
   MapPin, 
   ChevronRight, 
@@ -46,24 +46,25 @@ export default function DashboardPage() {
     
     setStatus('requesting');
     
+    // Simulate API delay
     setTimeout(() => {
       const newRide = {
         id: Math.random().toString(36).substr(2, 9),
         destination,
-        fare: `$${fare}`,
+        fare: `RWF ${Number(fare).toLocaleString()}`,
         customerName: "Alice Keza",
-        status: 'completed',
+        status: 'completed' as const,
         createdAt: new Date().toISOString(),
-        pickup: "Current Location",
+        pickup: "Kigali Heights",
       };
+      
+      // Use the new Backend Logic
+      Backend.rides.saveRide(newRide);
       
       setActiveRide(newRide);
       setStatus('active');
       
-      // Use backend service to save ride
-      Backend.rides.saveRide(newRide);
-      
-      toast({ title: "Trip Started", description: `Heading to ${destination}` });
+      toast({ title: "Trip Active", description: `Heading to ${destination}` });
     }, 1500);
   };
 
@@ -76,11 +77,9 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
-      {/* Full Screen Map Layer */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap destination={activeRide?.destination || destination} isSystemActive={isSystemActive} />
         
-        {/* Top Right System Status Floating over Map */}
         <div className="absolute top-6 right-6 z-30 pointer-events-auto">
           <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
             <div className={cn(
@@ -90,7 +89,7 @@ export default function DashboardPage() {
               <Power className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">System Status</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">Terminal Status</span>
               <span className="text-sm font-bold text-white">
                 {isSystemActive ? 'ONLINE' : 'OFFLINE'}
               </span>
@@ -104,11 +103,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Floating Side Terminal */}
       <div className="w-full sm:w-[460px] p-4 sm:p-6 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto pointer-events-none">
         <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-3xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[3rem] shadow-[0_40px_80px_rgba(0,0,0,0.5)] border border-white/10 flex flex-col overflow-hidden text-white">
           <div className="p-10 flex flex-col h-full">
-            {/* Header */}
             <div className="flex items-center justify-between mb-12">
               <div className="flex items-center gap-4">
                 <div className="bg-primary p-3 rounded-2xl shadow-xl shadow-primary/40 rotate-3">
@@ -129,7 +126,7 @@ export default function DashboardPage() {
                 <div className="w-24 h-24 bg-white/5 rounded-[2.5rem] flex items-center justify-center border border-white/10">
                   <XCircle className="h-10 w-10 text-destructive" />
                 </div>
-                <h2 className="text-2xl font-black">Terminal Locked</h2>
+                <h2 className="text-2xl font-black">System Locked</h2>
                 <p className="text-slate-400 text-sm max-w-[200px] mx-auto font-medium">Please activate the system switch to access driver controls.</p>
               </div>
             ) : status === 'idle' ? (
@@ -140,7 +137,7 @@ export default function DashboardPage() {
                     <div className="relative">
                       <Navigation className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                       <Input 
-                        placeholder="Where is the passenger going?" 
+                        placeholder="Where are you going?" 
                         className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10"
                         value={destination}
                         onChange={(e) => setDestination(e.target.value)}
@@ -148,12 +145,12 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Fare Amount (USD)</Label>
+                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Fare (RWF)</Label>
                     <div className="relative">
                       <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                       <Input 
                         type="number"
-                        placeholder="0.00" 
+                        placeholder="5000" 
                         className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10"
                         value={fare}
                         onChange={(e) => setFare(e.target.value)}
@@ -165,13 +162,13 @@ export default function DashboardPage() {
                   className="w-full h-20 text-xl font-black rounded-[2rem] bg-primary hover:bg-primary/90 shadow-2xl shadow-primary/30" 
                   onClick={handleStartTrip}
                 >
-                  START NEW TRIP <ChevronRight className="ml-2 h-6 w-6" />
+                  START MISSION <ChevronRight className="ml-2 h-6 w-6" />
                 </Button>
               </div>
             ) : status === 'requesting' ? (
               <div className="flex-1 flex flex-col items-center justify-center space-y-6">
                  <Loader2 className="h-12 w-12 text-primary animate-spin" />
-                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase">Dispatching System...</p>
+                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase">Calibrating Route...</p>
               </div>
             ) : (
               <div className="space-y-10 animate-in slide-in-from-bottom-12">
@@ -184,9 +181,9 @@ export default function DashboardPage() {
                     className="rounded-3xl border-4 border-white/20"
                   />
                   <div>
-                    <p className="text-[10px] opacity-60 font-black uppercase tracking-widest mb-1">Passenger</p>
+                    <p className="text-[10px] opacity-60 font-black uppercase tracking-widest mb-1">Active Passenger</p>
                     <h3 className="text-2xl font-black leading-none">{activeRide?.customerName}</h3>
-                    <p className="text-sm font-bold mt-2 text-secondary-foreground">{activeRide?.fare} • Cash</p>
+                    <p className="text-sm font-bold mt-2 text-secondary-foreground">{activeRide?.fare}</p>
                   </div>
                 </div>
                 <div className="bg-white/5 rounded-3xl p-6 space-y-6">
@@ -201,11 +198,11 @@ export default function DashboardPage() {
                    </div>
                    <div className="space-y-2">
                      <div className="flex justify-between items-end text-[10px] font-black text-slate-500 uppercase">
-                       <span>Trip Progress</span>
-                       <span className="text-emerald-500">65% Completed</span>
+                       <span>Voyage Status</span>
+                       <span className="text-emerald-500">In Transit</span>
                      </div>
                      <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                       <div className="h-full bg-emerald-500 w-[65%]" />
+                       <div className="h-full bg-emerald-500 w-[75%] animate-pulse" />
                      </div>
                    </div>
                 </div>

@@ -1,6 +1,6 @@
 /**
  * @fileOverview Ride Service
- * Manages ride data logic. Currently uses localStorage for prototype persistence.
+ * Handles the business logic for rides.
  */
 
 export interface Ride {
@@ -14,21 +14,38 @@ export interface Ride {
 }
 
 export const RideService = {
+  /**
+   * Saves a new ride to the persistent storage (localStorage for prototype).
+   */
   saveRide: (ride: Ride) => {
     try {
+      if (typeof window === 'undefined') return;
       const saved = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
-      localStorage.setItem('voyage_rides', JSON.stringify([ride, ...saved]));
+      const updated = [ride, ...saved];
+      localStorage.setItem('voyage_rides', JSON.stringify(updated));
     } catch (error) {
-      console.error("Failed to save ride locally:", error);
+      console.error("Backend Error: Failed to save ride:", error);
     }
   },
 
+  /**
+   * Fetches all rides from storage.
+   */
   getRides: (): Ride[] => {
     try {
+      if (typeof window === 'undefined') return [];
       return JSON.parse(localStorage.getItem('voyage_rides') || '[]');
     } catch (error) {
-      console.error("Failed to fetch rides locally:", error);
+      console.error("Backend Error: Failed to fetch rides:", error);
       return [];
     }
+  },
+
+  /**
+   * Clears ride history (Admin/Debug tool).
+   */
+  clearHistory: () => {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem('voyage_rides');
   }
 };
