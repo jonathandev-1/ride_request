@@ -13,9 +13,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-100 map-gradient">
       <div className="w-full max-w-[450px] space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="bg-primary p-3 rounded-2xl shadow-lg">
+          <Link href="/" className="bg-primary p-3 rounded-2xl shadow-lg">
             <Car className="h-8 w-8 text-white" />
-          </div>
+          </Link>
           <h1 className="text-3xl font-bold tracking-tight text-primary">VoyageConnect</h1>
           <p className="text-muted-foreground">Sign in to your account</p>
         </div>
@@ -74,7 +74,7 @@ export default function LoginPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
-          <Link href="/auth/signup" className="text-primary font-bold hover:underline">
+          <Link href="/signup" className="text-primary font-bold hover:underline">
             Sign up now
           </Link>
         </p>

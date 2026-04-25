@@ -1,4 +1,3 @@
-
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,10 +18,10 @@ export default function Home() {
           <span className="ml-2 text-xl font-extrabold tracking-tight text-primary">VoyageConnect</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6">
-          <Link className="text-sm font-semibold hover:text-primary transition-colors" href="/auth/login">
+          <Link className="text-sm font-semibold hover:text-primary transition-colors flex items-center" href="/login">
             Login
           </Link>
-          <Link href="/auth/signup">
+          <Link href="/signup">
             <Button size="sm" className="rounded-full px-6">Sign Up</Button>
           </Link>
         </nav>
@@ -52,38 +51,16 @@ export default function Home() {
                 Connect with professional drivers in real-time. VoyageConnect uses AI to find the fastest routes, saving you time and money.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-                <Link href="/auth/signup">
+                <Link href="/signup">
                   <Button size="lg" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 h-14 px-8 text-lg font-bold rounded-full w-full sm:w-auto">
                     Book a Ride Now <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
-                <Link href="/auth/login">
+                <Link href="/login">
                   <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white hover:text-primary h-14 px-8 text-lg font-bold rounded-full w-full sm:w-auto">
                     Driver Login
                   </Button>
                 </Link>
-              </div>
-            </div>
-          </div>
-          
-          {/* Stats Bar */}
-          <div className="container mx-auto px-4 mt-20 relative z-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 bg-white/10 backdrop-blur-xl rounded-3xl p-8 border border-white/10">
-              <div className="text-center">
-                <div className="text-3xl font-bold">10k+</div>
-                <div className="text-xs uppercase tracking-widest opacity-70">Happy Riders</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold">500+</div>
-                <div className="text-xs uppercase tracking-widest opacity-70">Top Drivers</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold">4.9/5</div>
-                <div className="text-xs uppercase tracking-widest opacity-70">Avg Rating</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold">15min</div>
-                <div className="text-xs uppercase tracking-widest opacity-70">Avg Wait Time</div>
               </div>
             </div>
           </div>

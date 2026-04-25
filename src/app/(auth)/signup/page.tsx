@@ -13,9 +13,9 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-100 map-gradient">
       <div className="w-full max-w-[500px] space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="bg-primary p-3 rounded-2xl shadow-lg">
+          <Link href="/" className="bg-primary p-3 rounded-2xl shadow-lg">
             <Car className="h-8 w-8 text-white" />
-          </div>
+          </Link>
           <h1 className="text-3xl font-bold tracking-tight text-primary">VoyageConnect</h1>
           <p className="text-muted-foreground">Create your account</p>
         </div>
@@ -72,7 +72,7 @@ export default function SignupPage() {
           <CardFooter className="flex flex-col space-y-4 pb-8 border-t pt-6 bg-muted/30">
             <p className="text-center text-sm text-muted-foreground w-full">
               Already have an account?{" "}
-              <Link href="/auth/login" className="text-primary font-bold hover:underline">
+              <Link href="/login" className="text-primary font-bold hover:underline">
                 Sign in
               </Link>
             </p>
