@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { driverRouteOptimization, DriverRouteOptimizationOutput } from "@/ai/flows/driver-route-optimization-flow";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/frontend/components/ui/card";
+import { Button } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { Label } from "@/frontend/components/ui/label";
+import { Textarea } from "@/frontend/components/ui/textarea";
 import { Sparkles, MapPin, Navigation, Clock, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/frontend/components/ui/badge";
 
 export default function AIRoutePage() {
   const [loading, setLoading] = useState(false);
@@ -46,7 +46,7 @@ export default function AIRoutePage() {
           </h1>
           <p className="text-muted-foreground">Optimize your driving efficiency with real-time AI analysis.</p>
         </div>
-        <Badge className="w-fit bg-secondary/20 text-secondary border-secondary hover:bg-secondary/30 px-3 py-1">
+        <Badge className="w-fit bg-secondary/20 text-secondary border-secondary hover:bg-secondary/30 px-3 py-1" variant="outline">
           Driver Tool
         </Badge>
       </div>

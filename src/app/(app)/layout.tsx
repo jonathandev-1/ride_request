@@ -1,4 +1,4 @@
-import { AppNavbar } from "@/components/layout/AppNavbar";
+import { AppNavbar } from "@/frontend/components/layout/AppNavbar";
 
 export default function AppLayout({
   children,

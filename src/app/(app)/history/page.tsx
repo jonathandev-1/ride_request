@@ -1,20 +1,18 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { MapPin, Calendar, Clock, Star, Inbox, Car } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader } from "@/frontend/components/ui/card";
+import { Badge } from "@/frontend/components/ui/badge";
+import { MapPin, Calendar, Star, Inbox, Car } from "lucide-react";
+import { cn } from "@/frontend/lib/utils";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 
 export default function HistoryPage() {
   const [rides, setRides] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Load rides from local storage
     const savedRides = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
     setRides(savedRides);
     setLoading(false);
@@ -104,11 +102,6 @@ export default function HistoryPage() {
                         <Star className="h-3 w-3 fill-current" />
                         <Star className="h-3 w-3 fill-current" />
                       </div>
-                    </div>
-                    <div className="text-xs font-bold text-slate-400 mt-4 flex items-center gap-2">
-                      <span className="text-slate-900">{trip.driverName}</span>
-                      <span className="opacity-40">•</span>
-                      <span>{trip.carModel}</span>
                     </div>
                   </div>
                 </div>

@@ -1,10 +1,8 @@
-
 import Link from 'next/link';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Car, Shield, Clock, MapPin, ArrowRight, Zap, Trophy, Users } from "lucide-react";
+import { Button } from "@/frontend/components/ui/button";
+import { Car, Shield, Zap, Trophy, ArrowRight } from "lucide-react";
 import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { PlaceHolderImages } from '@/frontend/lib/placeholder-images';
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find(img => img.id === 'landing-hero');
@@ -29,7 +27,6 @@ export default function Home() {
       </header>
       
       <main className="flex-1">
-        {/* Hero Section */}
         <section className="w-full py-24 md:py-32 lg:py-40 bg-slate-950 text-white relative overflow-hidden">
           <div className="absolute inset-0 opacity-20">
             {heroImage && (
@@ -38,7 +35,6 @@ export default function Home() {
                 alt="Hero Background" 
                 fill 
                 className="object-cover"
-                data-ai-hint="city night traffic"
               />
             )}
           </div>
@@ -69,7 +65,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Stats Section */}
         <section className="w-full py-12 bg-primary">
           <div className="container px-6 mx-auto">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center text-white">
@@ -93,35 +88,16 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Features Section */}
         <section className="w-full py-32">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row gap-20 items-center">
               <div className="flex-1 space-y-10">
-                <div className="space-y-4">
-                  <h2 className="text-5xl font-black tracking-tighter italic leading-none">BUILT FOR <span className="text-primary">THE ROAD.</span></h2>
-                  <p className="text-slate-500 font-medium text-lg leading-relaxed">
-                    Voyage isn't just a ride-sharing app. It's a high-performance terminal designed specifically for drivers who demand the best tools.
-                  </p>
-                </div>
-                
+                <h2 className="text-5xl font-black tracking-tighter italic leading-none">BUILT FOR <span className="text-primary">THE ROAD.</span></h2>
                 <div className="space-y-8">
                   {[
-                    { 
-                      icon: Zap, 
-                      title: "AI Route Pro", 
-                      desc: "Skip traffic and construction automatically with our real-time neural engine." 
-                    },
-                    { 
-                      icon: Trophy, 
-                      title: "Max Earnings", 
-                      desc: "Keep more of what you earn with our industry-leading low commission model." 
-                    },
-                    { 
-                      icon: Shield, 
-                      title: "Shield Protection", 
-                      desc: "24/7 incident monitoring and instant emergency response for every trip." 
-                    }
+                    { icon: Zap, title: "AI Route Pro", desc: "Skip traffic and construction automatically with our real-time neural engine." },
+                    { icon: Trophy, title: "Max Earnings", desc: "Keep more of what you earn with our industry-leading low commission model." },
+                    { icon: Shield, title: "Shield Protection", desc: "24/7 incident monitoring and instant emergency response for every trip." }
                   ].map((feature, i) => (
                     <div key={i} className="flex gap-6 items-start group">
                       <div className="bg-primary/10 p-4 rounded-2xl group-hover:bg-primary group-hover:text-white transition-all">
@@ -135,30 +111,21 @@ export default function Home() {
                   ))}
                 </div>
               </div>
-              
               <div className="flex-1 relative w-full aspect-square">
-                <div className="absolute inset-0 bg-primary/5 rounded-[4rem] -rotate-6" />
                 <div className="absolute inset-0 bg-slate-900 rounded-[4rem] shadow-2xl overflow-hidden border-8 border-white group">
                   <Image 
                     src="https://picsum.photos/seed/interface/800/800" 
                     alt="Driver Interface" 
                     fill 
                     className="object-cover opacity-80 group-hover:scale-110 transition-transform duration-700"
-                    data-ai-hint="car dashboard"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent" />
                   <div className="absolute bottom-10 left-10 right-10 p-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center">
-                        <Zap className="h-6 w-6 text-white" />
-                      </div>
+                      <Zap className="h-6 w-6 text-emerald-500" />
                       <div>
                         <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Live Optimization</p>
                         <p className="text-white font-bold">Fastest path selected</p>
                       </div>
-                    </div>
-                    <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 w-3/4" />
                     </div>
                   </div>
                 </div>
@@ -167,55 +134,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-
-      <footer className="bg-slate-950 text-white py-20 border-t border-white/5">
-        <div className="container mx-auto px-6 grid md:grid-cols-4 gap-16">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary p-2 rounded-xl">
-                <Car className="h-6 w-6" />
-              </div>
-              <span className="text-2xl font-black italic tracking-tighter">VOYAGE<span className="text-primary">.DRIVE</span></span>
-            </div>
-            <p className="text-slate-500 text-sm font-medium">The most advanced platform for professional drivers to manage their business on the road.</p>
-          </div>
-          
-          <div className="space-y-6">
-            <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Resources</h5>
-            <ul className="space-y-4 text-slate-400 font-bold text-sm">
-              <li><Link href="#" className="hover:text-white transition-colors">Driver Guide</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Safety Manual</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Earnings Report</Link></li>
-            </ul>
-          </div>
-
-          <div className="space-y-6">
-            <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Company</h5>
-            <ul className="space-y-4 text-slate-400 font-bold text-sm">
-              <li><Link href="#" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Careers</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Contact</Link></li>
-            </ul>
-          </div>
-
-          <div className="space-y-6">
-            <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Newsletter</h5>
-            <div className="flex gap-2">
-              <input type="email" placeholder="Email" className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary flex-1" />
-              <Button size="icon" className="rounded-xl"><ArrowRight className="h-4 w-4" /></Button>
-            </div>
-          </div>
-        </div>
-        
-        <div className="container mx-auto px-6 mt-20 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
-          <p className="text-slate-600 text-[10px] font-black uppercase tracking-widest">© 2024 VOYAGE CONNECT INC. • ALL RIGHTS RESERVED</p>
-          <div className="flex gap-8 text-slate-600 text-[10px] font-black uppercase tracking-widest">
-            <Link href="#" className="hover:text-white">Terms</Link>
-            <Link href="#" className="hover:text-white">Privacy</Link>
-            <Link href="#" className="hover:text-white">Security</Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
