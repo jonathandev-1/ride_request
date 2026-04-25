@@ -55,14 +55,12 @@ export default function DashboardPage() {
         status: 'on_way',
         createdAt: new Date().toISOString(),
         pickup: "Current Location",
-        driverName: "You",
-        carModel: "Assigned Vehicle"
       };
       
       setActiveRide(newRide);
       setStatus('active');
       
-      // Save to local history
+      // Save to local history for the history page
       const saved = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
       localStorage.setItem('voyage_rides', JSON.stringify([{ ...newRide, status: 'completed' }, ...saved]));
       
@@ -79,11 +77,13 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
+      {/* Full Screen Map Layer */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap destination={activeRide?.destination || destination} isSystemActive={isSystemActive} />
         
+        {/* Top Right System Status Floating over Map */}
         <div className="absolute top-6 right-6 z-30 pointer-events-auto">
-          <div className="bg-white/10 backdrop-blur-xl border border-white/20 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
+          <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
             <div className={cn(
               "p-2 rounded-full",
               isSystemActive ? "bg-emerald-500/20 text-emerald-500" : "bg-destructive/20 text-destructive"
@@ -91,8 +91,10 @@ export default function DashboardPage() {
               <Power className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/50">System Status</span>
-              <span className="text-sm font-bold text-white">{isSystemActive ? 'ONLINE' : 'OFFLINE'}</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">System Status</span>
+              <span className="text-sm font-bold text-white">
+                {isSystemActive ? 'ONLINE' : 'OFFLINE'}
+              </span>
             </div>
             <Switch 
               checked={isSystemActive} 
@@ -103,9 +105,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Floating Side Terminal */}
       <div className="w-full sm:w-[460px] p-4 sm:p-6 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto pointer-events-none">
         <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-3xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[3rem] shadow-[0_40px_80px_rgba(0,0,0,0.5)] border border-white/10 flex flex-col overflow-hidden text-white">
           <div className="p-10 flex flex-col h-full">
+            {/* Header */}
             <div className="flex items-center justify-between mb-12">
               <div className="flex items-center gap-4">
                 <div className="bg-primary p-3 rounded-2xl shadow-xl shadow-primary/40 rotate-3">
@@ -168,7 +172,7 @@ export default function DashboardPage() {
             ) : status === 'requesting' ? (
               <div className="flex-1 flex flex-col items-center justify-center space-y-6">
                  <Loader2 className="h-12 w-12 text-primary animate-spin" />
-                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter">DISPATCHING SYSTEM...</p>
+                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase">Dispatching System...</p>
               </div>
             ) : (
               <div className="space-y-10 animate-in slide-in-from-bottom-12">
@@ -191,8 +195,8 @@ export default function DashboardPage() {
                       <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
                          <MapPin className="h-5 w-5 text-primary" />
                       </div>
-                      <div className="flex-1">
-                        <p className="text-[10px] text-slate-500 font-black uppercase">Destination</p>
+                      <div className="flex-1 overflow-hidden">
+                        <p className="text-[10px] text-slate-500 font-black uppercase tracking-wider">Destination</p>
                         <p className="font-bold text-lg leading-tight truncate">{activeRide?.destination}</p>
                       </div>
                    </div>
