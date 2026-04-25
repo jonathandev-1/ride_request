@@ -24,6 +24,6 @@
       "@/frontend/*": ["./src/frontend/*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/backend/server.js"],
   "exclude": ["node_modules"]
 }

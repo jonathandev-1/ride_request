@@ -7,7 +7,7 @@ import { Input } from "@/frontend/components/ui/input";
 import { Button } from "@/frontend/components/ui/button";
 import { Label } from "@/frontend/components/ui/label";
 import { Badge } from "@/frontend/components/ui/badge";
-import { Switch } from "@/frontend/frontend/components/ui/switch";
+import { Switch } from "@/frontend/components/ui/switch";
 import { 
   MapPin, 
   ChevronRight, 
@@ -34,7 +34,7 @@ export default function DashboardPage() {
   const [status, setStatus] = useState<'idle' | 'requesting' | 'active'>('idle');
   const [activeRide, setActiveRide] = useState<any>(null);
 
-  const handleStartTrip = () => {
+  const handleStartTrip = async () => {
     if (!destination || !fare) {
       toast({ 
         variant: "destructive",
@@ -46,8 +46,7 @@ export default function DashboardPage() {
     
     setStatus('requesting');
     
-    // Simulate API delay
-    setTimeout(() => {
+    try {
       const newRide = {
         id: Math.random().toString(36).substr(2, 9),
         destination,
@@ -58,14 +57,17 @@ export default function DashboardPage() {
         pickup: "Kigali Heights",
       };
       
-      // Use the new Backend Logic
-      Backend.rides.saveRide(newRide);
+      // Using the New Backend API
+      await Backend.rides.saveRide(newRide);
       
       setActiveRide(newRide);
       setStatus('active');
       
       toast({ title: "Trip Active", description: `Heading to ${destination}` });
-    }, 1500);
+    } catch (error) {
+      toast({ variant: "destructive", title: "API Error", description: "Failed to connect to backend server." });
+      setStatus('idle');
+    }
   };
 
   const resetTrip = () => {

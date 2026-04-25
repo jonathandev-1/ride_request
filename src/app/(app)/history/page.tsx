@@ -3,36 +3,40 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader } from "@/frontend/components/ui/card";
 import { Badge } from "@/frontend/components/ui/badge";
-import { MapPin, Calendar, Star, Inbox, Car, Trash2 } from "lucide-react";
+import { MapPin, Calendar, Star, Inbox, Car, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/frontend/lib/utils";
 import Link from "next/link";
 import { Button } from "@/frontend/components/ui/button";
 import { Backend } from "@/backend/server";
-import { Ride } from "@/backend/services/ride-service";
 
 export default function HistoryPage() {
-  const [rides, setRides] = useState<Ride[]>([]);
+  const [rides, setRides] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Fetch data from our new Backend Service
-    const data = Backend.rides.getRides();
-    setRides(data);
-    setLoading(false);
+    async function fetchHistory() {
+      try {
+        const data = await Backend.rides.getHistory();
+        setRides(data || []);
+      } catch (error) {
+        console.error("Failed to fetch history:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchHistory();
   }, []);
 
-  const clearHistory = () => {
-    Backend.rides.clearHistory();
+  const clearHistory = async () => {
+    await Backend.rides.clearAll();
     setRides([]);
   };
 
   if (loading) {
     return (
-      <div className="container max-w-2xl mx-auto p-8 flex items-center justify-center min-h-[50vh]">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-12 h-12 bg-muted rounded-full" />
-          <div className="h-4 w-32 bg-muted rounded" />
-        </div>
+      <div className="container max-w-2xl mx-auto p-8 flex flex-col items-center justify-center min-h-[50vh] space-y-4">
+        <Loader2 className="h-12 w-12 text-primary animate-spin" />
+        <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Connecting to Backend...</p>
       </div>
     );
   }
@@ -41,12 +45,12 @@ export default function HistoryPage() {
     <div className="container max-w-2xl mx-auto p-4 sm:p-8 space-y-6">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold text-primary italic tracking-tighter">Ride History</h1>
+          <h1 className="text-3xl font-bold text-primary italic tracking-tighter">Mission Logs</h1>
           <p className="text-muted-foreground text-sm font-medium">Review your past performance and earnings.</p>
         </div>
         {rides.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearHistory} className="text-destructive hover:text-destructive hover:bg-destructive/10">
-            <Trash2 className="h-4 w-4 mr-2" /> Clear All
+          <Button variant="ghost" size="sm" onClick={clearHistory} className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl font-bold">
+            <Trash2 className="h-4 w-4 mr-2" /> WIPE LOGS
           </Button>
         )}
       </div>
