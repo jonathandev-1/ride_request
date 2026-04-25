@@ -1,12 +1,14 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MockMap } from "@/components/dashboard/MockMap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { MapPin, Clock, CreditCard, ChevronRight, Car, User, Sparkles, MessageSquare, ShieldCheck, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, Clock, CreditCard, ChevronRight, Car, User, Sparkles, MessageSquare, ShieldCheck, Zap, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -25,28 +27,39 @@ export default function DashboardPage() {
   const [step, setStep] = useState(1);
   const [selectedRide, setSelectedRide] = useState(rideOptions[0]);
   const [activeRide, setActiveRide] = useState<any>(null);
+  const [requesting, setRequesting] = useState(false);
 
   const handleRequestRide = () => {
     if (!pickup || !destination) {
       toast({ title: "Details Required", description: "Please enter both pickup and destination." });
       return;
     }
-    setStep(2);
+    setRequesting(true);
+    setTimeout(() => {
+      setRequesting(false);
+      setStep(2);
+    }, 1200);
   };
 
   const handleConfirmRide = () => {
-    const ride = {
+    const newRide = {
+      id: Math.random().toString(36).substr(2, 9),
       pickup,
       destination,
-      status: 'pending',
+      status: 'completed', // For the sake of this prototype, we'll auto-complete it later
       fare: selectedRide.price,
       rideType: selectedRide.name,
       driverName: "Eric Munyaneza",
       carModel: "Black Tesla Model S",
-      rating: "4.98"
+      rating: "4.98",
+      createdAt: new Date().toISOString()
     };
     
-    setActiveRide(ride);
+    // Save to local storage for History page
+    const existingRides = JSON.parse(localStorage.getItem('voyage_rides') || '[]');
+    localStorage.setItem('voyage_rides', JSON.stringify([newRide, ...existingRides]));
+
+    setActiveRide(newRide);
     toast({ title: "Ride Confirmed", description: "Your driver is heading your way." });
     setStep(3);
 
@@ -65,14 +78,12 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-[#f1f5f9] overflow-hidden">
-      {/* Immersive Map Container */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap />
       </div>
 
-      {/* Floating UI Panel */}
       <div className="w-full sm:w-[440px] p-4 sm:p-6 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto pointer-events-none">
-        <div className="pointer-events-auto bg-white/90 backdrop-blur-2xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[2.5rem] shadow-[0_30px_60px_rgba(0,0,0,0.12)] border border-white/40 flex flex-col overflow-hidden">
+        <div className="pointer-events-auto bg-white/95 backdrop-blur-2xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[2.5rem] shadow-[0_30px_60px_rgba(0,0,0,0.12)] border border-white/40 flex flex-col overflow-hidden">
           
           <div className="p-8">
             <div className="flex items-center justify-between mb-8">
@@ -126,8 +137,12 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <Button className="w-full h-16 text-lg font-black shadow-2xl shadow-primary/30 rounded-3xl" onClick={handleRequestRide}>
-                  Find Available Rides
+                <Button 
+                  className="w-full h-16 text-lg font-black shadow-2xl shadow-primary/30 rounded-3xl gap-3" 
+                  onClick={handleRequestRide}
+                  disabled={requesting}
+                >
+                  {requesting ? <Loader2 className="h-6 w-6 animate-spin" /> : "Find Available Rides"}
                 </Button>
               </div>
             )}
@@ -138,7 +153,7 @@ export default function DashboardPage() {
                   <h3 className="text-xl font-black text-slate-900">Choose Service</h3>
                   <Badge variant="secondary" className="rounded-lg">Fastest Nearby</Badge>
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-4 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
                   {rideOptions.map((option) => (
                     <div 
                       key={option.id}
