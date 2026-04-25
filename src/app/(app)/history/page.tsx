@@ -3,31 +3,33 @@
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Calendar, Clock, Star, Loader2 } from "lucide-react";
-import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
+import { MapPin, Calendar, Clock, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export default function HistoryPage() {
-  const { user } = useUser();
-  const db = useFirestore();
-
-  const historyQuery = user ? query(
-    collection(db, "rides"),
-    where("userId", "==", user.uid),
-    orderBy("createdAt", "desc")
-  ) : null;
-
-  const { data: rides, loading } = useCollection(historyQuery);
-
-  if (loading) {
-    return (
-      <div className="h-[80vh] flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+const MOCK_RIDES = [
+  {
+    id: "1",
+    createdAt: new Date(),
+    status: 'completed',
+    pickup: "Downtown Business District",
+    destination: "International Airport",
+    fare: "$45.00",
+    driverName: "Alex Smith",
+    carModel: "Black Audi A6"
+  },
+  {
+    id: "2",
+    createdAt: new Date(Date.now() - 86400000),
+    status: 'completed',
+    pickup: "Central Park West",
+    destination: "Grand Central Terminal",
+    fare: "$18.50",
+    driverName: "Sarah Johnson",
+    carModel: "Silver Toyota Camry"
   }
+];
 
+export default function HistoryPage() {
   return (
     <div className="container max-w-2xl mx-auto p-4 sm:p-8 space-y-6">
       <div className="space-y-1">
@@ -36,17 +38,12 @@ export default function HistoryPage() {
       </div>
 
       <div className="space-y-4">
-        {rides?.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground">
-            No rides found yet. Start your journey today!
-          </div>
-        )}
-        {rides?.map((trip: any) => (
+        {MOCK_RIDES.map((trip: any) => (
           <Card key={trip.id} className="border-none shadow-md hover:shadow-lg transition-shadow overflow-hidden">
             <CardHeader className="bg-muted/30 pb-3 flex flex-row items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5" /> 
-                {trip.createdAt?.toDate().toLocaleDateString()}
+                {trip.createdAt.toLocaleDateString()}
               </div>
               <Badge className={cn(
                 "border-none uppercase text-[10px]",

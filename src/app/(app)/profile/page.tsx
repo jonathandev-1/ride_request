@@ -5,50 +5,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { CreditCard, Shield, Bell, LogOut, ChevronRight, User, HelpCircle, Loader2 } from "lucide-react";
-import Link from "next/link";
-import { useUser, useFirestore, useDoc } from "@/firebase";
-import { signOut } from "firebase/auth";
-import { getAuth } from "firebase/auth";
+import { CreditCard, Shield, Bell, LogOut, ChevronRight, User, HelpCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { doc } from "firebase/firestore";
 
 export default function ProfilePage() {
-  const { user } = useUser();
-  const db = useFirestore();
-  
-  const userDocRef = user ? doc(db, "users", user.uid) : null;
-  const { data: profile, loading } = useDoc(userDocRef);
+  const router = useRouter();
 
-  const handleLogout = async () => {
-    const auth = getAuth();
-    await signOut(auth);
+  const handleLogout = () => {
+    router.push("/login");
   };
 
-  if (loading) {
-    return (
-      <div className="h-[80vh] flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const profile = {
+    firstName: "Guest",
+    lastName: "User",
+    email: "guest@example.com",
+    role: "Passenger",
+    phone: "+1 (555) 123-4567",
+    rating: "4.9"
+  };
 
   return (
     <div className="container max-w-2xl mx-auto p-4 sm:p-8 space-y-6">
       <div className="flex items-center gap-6 mb-8">
         <Avatar className="h-24 w-24 border-4 border-white shadow-xl">
-          <AvatarImage src={`https://picsum.photos/seed/${user?.uid}/200/200`} alt="User" />
-          <AvatarFallback>{profile?.firstName?.[0]}{profile?.lastName?.[0]}</AvatarFallback>
+          <AvatarImage src={`https://picsum.photos/seed/guest/200/200`} alt="User" />
+          <AvatarFallback>GU</AvatarFallback>
         </Avatar>
         <div className="space-y-1">
           <h1 className="text-3xl font-bold text-primary">
-            {profile?.firstName} {profile?.lastName}
+            {profile.firstName} {profile.lastName}
           </h1>
           <p className="text-muted-foreground uppercase text-xs font-black tracking-widest">
-            {profile?.role || "Passenger"}
+            {profile.role}
           </p>
           <div className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold w-fit flex items-center gap-1">
-            ★ {profile?.rating || "5.0"} Rating
+            ★ {profile.rating} Rating
           </div>
         </div>
       </div>
@@ -64,11 +56,11 @@ export default function ProfilePage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-[10px] uppercase font-bold">Email</Label>
-                <p className="font-semibold">{user?.email}</p>
+                <p className="font-semibold">{profile.email}</p>
               </div>
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-[10px] uppercase font-bold">Phone</Label>
-                <p className="font-semibold">{profile?.phone || "Not set"}</p>
+                <p className="font-semibold">{profile.phone}</p>
               </div>
             </div>
           </CardContent>

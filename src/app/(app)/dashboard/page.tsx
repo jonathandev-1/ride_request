@@ -1,19 +1,16 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { MockMap } from "@/components/dashboard/MockMap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MapPin, Clock, CreditCard, ChevronRight, Car, User, Sparkles, MessageSquare } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc, serverTimestamp, query, where, limit, orderBy } from "firebase/firestore";
 
 const rideOptions = [
   { id: 'standard', name: 'Standard', price: '$12.50', time: '4 min', icon: Car, color: 'bg-primary' },
@@ -22,33 +19,13 @@ const rideOptions = [
 ];
 
 export default function DashboardPage() {
-  const { user } = useUser();
-  const db = useFirestore();
   const { toast } = useToast();
   
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [step, setStep] = useState(1);
   const [selectedRide, setSelectedRide] = useState(rideOptions[0]);
-
-  // Listen for the current user's most recent active ride
-  const ridesQuery = user ? query(
-    collection(db, "rides"),
-    where("userId", "==", user.uid),
-    where("status", "in", ["pending", "active"]),
-    orderBy("createdAt", "desc"),
-    limit(1)
-  ) : null;
-
-  const { data: activeRides } = useCollection(ridesQuery);
-  const activeRide = activeRides?.[0];
-
-  useEffect(() => {
-    if (activeRide) {
-      if (activeRide.status === 'pending') setStep(2);
-      if (activeRide.status === 'active') setStep(3);
-    }
-  }, [activeRide]);
+  const [activeRide, setActiveRide] = useState<any>(null);
 
   const handleRequestRide = () => {
     if (!pickup || !destination) {
@@ -59,28 +36,32 @@ export default function DashboardPage() {
   };
 
   const handleConfirmRide = () => {
-    if (!user || !db) return;
-
-    addDoc(collection(db, "rides"), {
-      userId: user.uid,
+    const ride = {
       pickup,
       destination,
       status: 'pending',
       fare: selectedRide.price,
       rideType: selectedRide.name,
-      createdAt: serverTimestamp(),
       driverName: "John Doe",
       carModel: "White Tesla Model 3"
-    });
-
+    };
+    
+    setActiveRide(ride);
     toast({ title: "Ride Requested", description: "Searching for nearby drivers..." });
     setStep(3);
+
+    // Simulate driver arrival
+    setTimeout(() => {
+      setActiveRide((prev: any) => ({ ...prev, status: 'active' }));
+      toast({ title: "Driver Arrived", description: "John is waiting for you at the pickup point." });
+    }, 5000);
   };
 
   const reset = () => {
     setStep(1);
     setPickup("");
     setDestination("");
+    setActiveRide(null);
   };
 
   return (

@@ -8,10 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
-import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 
 export default function SignupPage() {
@@ -23,40 +19,16 @@ export default function SignupPage() {
     password: ""
   });
   const [loading, setLoading] = useState(false);
-  const db = useFirestore();
-  const { toast } = useToast();
   const router = useRouter();
 
-  const handleSignup = async (e: React.FormEvent) => {
+  const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const auth = getAuth();
-    
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-      const user = userCredential.user;
-
-      // Create user profile in Firestore
-      await setDoc(doc(db, "users", user.uid), {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        phone: formData.phone,
-        role: "passenger",
-        rating: 5.0,
-        joinedAt: new Date().toISOString()
-      });
-
+    // Simulate signup
+    setTimeout(() => {
       router.push("/dashboard");
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Signup Failed",
-        description: error.message
-      });
-    } finally {
       setLoading(false);
-    }
+    }, 1000);
   };
 
   return (
