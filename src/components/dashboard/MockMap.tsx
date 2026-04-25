@@ -1,7 +1,14 @@
+
 "use client";
 
-import { MapPin, Navigation, User as UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { APIProvider, Map, Marker, useMap } from "@vis.gl/react-google-maps";
+import { Navigation } from "lucide-react";
+
+const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
+
+// Default center (e.g., New York City)
+const DEFAULT_CENTER = { lat: 40.7128, lng: -74.0060 };
 
 export function MockMap() {
   const [mounted, setMounted] = useState(false);
@@ -10,58 +17,54 @@ export function MockMap() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return <div className="w-full h-full bg-muted animate-pulse" />;
+  if (!mounted) {
+    return <div className="w-full h-full bg-slate-100 animate-pulse" />;
+  }
 
-  return (
-    <div className="relative w-full h-full overflow-hidden bg-slate-100 map-gradient">
-      {/* Grid Pattern to look like a map */}
-      <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'linear-gradient(#2841BD 1px, transparent 1px), linear-gradient(90deg, #2841BD 1px, transparent 1px)', backgroundSize: '50px 50px' }} />
-      
-      {/* Mock Routes */}
-      <svg className="absolute inset-0 w-full h-full">
-        <path 
-          d="M 100 200 Q 250 150 400 300 T 700 250" 
-          fill="none" 
-          stroke="rgba(40, 65, 189, 0.2)" 
-          strokeWidth="8" 
-          strokeLinecap="round" 
-        />
-        <path 
-          d="M 50 100 Q 200 100 200 250 T 400 400" 
-          fill="none" 
-          stroke="rgba(71, 181, 235, 0.3)" 
-          strokeWidth="6" 
-          strokeLinecap="round" 
-        />
-      </svg>
-
-      {/* Driver Pins */}
-      <div className="absolute top-[20%] left-[30%] animate-bounce">
-        <div className="bg-primary text-white p-2 rounded-full shadow-lg">
-          <Navigation className="h-4 w-4 rotate-45" />
-        </div>
-      </div>
-      <div className="absolute bottom-[30%] right-[25%] animate-pulse">
-        <div className="bg-primary text-white p-2 rounded-full shadow-lg">
-          <Navigation className="h-4 w-4 -rotate-90" />
-        </div>
-      </div>
-
-      {/* User Location */}
-      <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2">
-        <div className="relative">
-          <div className="absolute inset-0 bg-secondary/30 animate-ping rounded-full" />
-          <div className="relative bg-white p-3 rounded-full shadow-xl border-2 border-secondary">
-            <UserIcon className="h-6 w-6 text-secondary fill-current" />
+  // If no API key is provided, we show a professional placeholder with instructions
+  if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE") {
+    return (
+      <div className="relative w-full h-full bg-slate-200 flex flex-col items-center justify-center p-8 text-center space-y-4">
+        <div className="bg-white/50 backdrop-blur-md p-6 rounded-3xl border border-white/20 shadow-xl max-w-md">
+          <Navigation className="h-12 w-12 text-primary mx-auto mb-4 animate-bounce" />
+          <h3 className="text-xl font-bold text-primary">Google Maps Ready</h3>
+          <p className="text-sm text-muted-foreground mt-2">
+            To activate the real map, please add your Google Maps API Key to the <code>.env</code> file:
+          </p>
+          <div className="bg-primary/10 p-3 rounded-lg mt-4 font-mono text-xs text-primary break-all">
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key
           </div>
         </div>
+        
+        {/* Mock background pattern so it still looks like a map UI */}
+        <div className="absolute inset-0 -z-10 opacity-10" style={{ backgroundImage: 'linear-gradient(#2841BD 1px, transparent 1px), linear-gradient(90deg, #2841BD 1px, transparent 1px)', backgroundSize: '50px 50px' }} />
       </div>
+    );
+  }
 
-      {/* Labels */}
-      <div className="absolute bottom-4 left-4 glass-card px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2">
-        <MapPin className="h-3 w-3 text-primary" />
-        Central Station Area
+  return (
+    <APIProvider apiKey={API_KEY}>
+      <div className="w-full h-full relative">
+        <Map
+          defaultCenter={DEFAULT_CENTER}
+          defaultZoom={13}
+          gestureHandling={'greedy'}
+          disableDefaultUI={true}
+          mapId={"bf51a910020faedc"} // Optional: your custom map style ID
+          className="w-full h-full"
+        >
+          {/* Mock Driver Markers */}
+          <Marker position={{ lat: 40.73, lng: -73.99 }} />
+          <Marker position={{ lat: 40.70, lng: -74.01 }} />
+          <Marker position={{ lat: 40.72, lng: -74.04 }} />
+        </Map>
+        
+        {/* Floating overlays can still be added here */}
+        <div className="absolute bottom-4 left-4 z-10 glass-card px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 shadow-lg">
+          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          Live Map Active
+        </div>
       </div>
-    </div>
+    </APIProvider>
   );
 }

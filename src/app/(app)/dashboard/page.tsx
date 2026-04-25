@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { MapPin, Search, Clock, CreditCard, ChevronRight, Car, User, Sparkles, Navigation as NavigationIcon } from "lucide-react";
+import { MapPin, Clock, CreditCard, ChevronRight, Car, User, Sparkles, Navigation as NavigationIcon, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -57,13 +57,13 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-50 overflow-hidden">
-      {/* Map Background */}
-      <div className="flex-1 relative order-2 sm:order-1 h-full">
+      {/* Real Map Integration */}
+      <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap />
       </div>
 
       {/* Floating Control Panel */}
-      <div className="w-full sm:w-[420px] bg-background/95 sm:bg-white/90 backdrop-blur-xl p-4 sm:p-6 sm:absolute sm:top-4 sm:left-4 z-20 h-fit sm:h-[calc(100vh-2rem)] order-1 sm:order-2 overflow-auto sm:rounded-3xl sm:shadow-2xl border-none">
+      <div className="w-full sm:w-[420px] bg-background/95 sm:bg-white/95 backdrop-blur-xl p-4 sm:p-6 sm:absolute sm:top-4 sm:left-4 z-20 h-fit sm:h-[calc(100vh-2rem)] order-1 sm:order-2 overflow-auto sm:rounded-3xl sm:shadow-2xl border-none">
         <Card className="border-none shadow-none bg-transparent">
           <CardHeader className="p-0 pb-6">
             <div className="flex items-center gap-3">
@@ -115,12 +115,10 @@ export default function DashboardPage() {
                   <p className="text-xs font-bold text-muted-foreground uppercase ml-1">Saved Locations</p>
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="justify-start gap-2 h-12 rounded-xl border-dashed">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500">🏠</div>
-                      Home
+                      <span className="text-lg">🏠</span> Home
                     </Button>
                     <Button variant="outline" className="justify-start gap-2 h-12 rounded-xl border-dashed">
-                      <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">💼</div>
-                      Work
+                      <span className="text-lg">💼</span> Work
                     </Button>
                   </div>
                 </div>
@@ -223,11 +221,11 @@ export default function DashboardPage() {
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
-                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold">
-                      <User className="h-5 w-5" /> Message
+                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold group">
+                      <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" /> Message
                     </Button>
-                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold">
-                      <CreditCard className="h-5 w-5" /> Payment
+                    <Button variant="outline" className="h-14 rounded-2xl gap-2 font-bold group">
+                      <CreditCard className="h-5 w-5 group-hover:scale-110 transition-transform" /> Payment
                     </Button>
                   </div>
                 </div>
@@ -241,8 +239,8 @@ export default function DashboardPage() {
         </Card>
 
         {step === 1 && (
-          <Card className="mt-6 border-none shadow-2xl bg-gradient-to-br from-secondary to-blue-600 text-white rounded-3xl overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/20 rounded-full -mr-12 -mt-12 blur-2xl" />
+          <Card className="mt-6 border-none shadow-2xl bg-gradient-to-br from-primary to-indigo-800 text-white rounded-3xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-transform duration-300">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 blur-2xl group-hover:bg-white/20 transition-colors" />
             <CardContent className="p-6 flex items-center gap-4">
               <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
                 <CreditCard className="h-6 w-6" />
@@ -251,7 +249,7 @@ export default function DashboardPage() {
                 <div className="text-lg font-black leading-tight">Special Offer</div>
                 <div className="text-xs font-bold opacity-80 uppercase tracking-widest mt-1">10% Off • Code: VOYAGE10</div>
               </div>
-              <ChevronRight className="h-6 w-6 opacity-50" />
+              <ChevronRight className="h-6 w-6 opacity-50 group-hover:translate-x-1 transition-transform" />
             </CardContent>
           </Card>
         )}
