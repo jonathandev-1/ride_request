@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
 import { Navigation, MapPin, Compass, AlertCircle } from "lucide-react";
+import { cn } from "@/frontend/lib/utils";
 
 const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const DEFAULT_CENTER = { lat: -1.9441, lng: 30.0619 }; // Kigali
@@ -52,7 +53,7 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
           }} 
         />
         
-        {/* Centered Glass Card - Matches Screenshot exactly */}
+        {/* Centered Glass Card */}
         <div className="relative z-10 bg-slate-900/40 backdrop-blur-3xl p-10 py-16 rounded-[3rem] border border-white/5 shadow-[0_0_100px_rgba(0,0,0,0.5)] max-w-md w-full">
           <div className="w-20 h-20 bg-primary/20 rounded-3xl flex items-center justify-center mx-auto mb-10 rotate-12 shadow-2xl shadow-primary/20">
             <Navigation className="h-10 w-10 text-primary animate-pulse" />
@@ -64,7 +65,7 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
             Google Maps is initializing. Enter your API Key in .env to enable real-time satellite tracking and street view.
           </p>
           
-          {/* Progress Visual - From Screenshot */}
+          {/* Progress Visual */}
           <div className="flex items-center justify-center gap-4 relative">
             <div className="flex flex-col items-center gap-2">
                <div className="w-4 h-4 rounded-full bg-primary shadow-[0_0_15px_#2841BD]" />
