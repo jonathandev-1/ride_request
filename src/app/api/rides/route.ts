@@ -1,34 +1,33 @@
-
 import { NextResponse } from 'next/server';
 import { RideService } from '@/backend/services/ride-service';
 
+/**
+ * Handle POST - Kurema urugendo nshya
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { userId, pickup, destination, fare } = body;
+    const { userId, destination, fare, pickup } = body;
 
-    if (!userId || !pickup || !destination) {
+    if (!userId || !destination || !fare) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const newRide = await RideService.createRide({ userId, pickup, destination, fare });
+    const newRide = {
+      id: Math.random().toString(36).substr(2, 9),
+      userId,
+      destination,
+      fare,
+      pickup: pickup || "Kigali Terminal",
+      status: 'completed' as const,
+      customerName: "Alice Keza",
+      createdAt: new Date().toISOString()
+    };
+
+    // Database Operation
+    await RideService.saveRide(newRide);
+
     return NextResponse.json(newRide, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-}
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get('userId');
-
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
-
-  try {
-    const rides = await RideService.getRidesByUser(userId);
-    return NextResponse.json(rides);
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

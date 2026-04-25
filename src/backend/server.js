@@ -1,64 +1,69 @@
 /**
- * @fileOverview Backend Server Entry Point
- * Handles the communication between Frontend and Backend Services.
- * This simulates an API layer for the prototype.
+ * @fileOverview Backend Server Bridge
+ * Iyi file ikora nka API Client ihuza Frontend na Server-side API Endpoints.
  */
-
-import { RideService } from './services/ride-service';
-import { UserService } from './services/user-service';
-
-/**
- * Simulates an API call with a realistic network delay.
- * @param {Function} callback - The service function to call.
- * @param {any} params - The parameters for the service function.
- * @param {number} delay - Simulated network latency in ms.
- */
-const apiCall = async (callback, params = null, delay = 800) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const result = params ? callback(params) : callback();
-      resolve(result);
-    }, delay);
-  });
-};
 
 export const Backend = {
   rides: {
     /**
-     * API to fetch all completed rides.
+     * API yo gusoma amateka y'ingendo (History)
      */
     async getHistory() {
-      return apiCall(RideService.getRides);
+      try {
+        const response = await fetch('/api/history?userId=current_driver');
+        if (!response.ok) throw new Error('Failed to fetch history');
+        return await response.json();
+      } catch (error) {
+        console.error("API Error (History):", error);
+        return [];
+      }
     },
 
     /**
-     * API to save a new ride mission.
+     * API yo kubika urugendo nshya
      */
     async saveRide(rideData) {
-      return apiCall(RideService.saveRide, rideData, 1200);
+      try {
+        const response = await fetch('/api/rides', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: 'current_driver',
+            ...rideData
+          }),
+        });
+        if (!response.ok) throw new Error('Failed to save ride');
+        return await response.json();
+      } catch (error) {
+        console.error("API Error (Save Ride):", error);
+        throw error;
+      }
     },
 
     /**
-     * API to clear all session history.
+     * API yo gusiba amakuru yose (Clear History)
      */
     async clearAll() {
-      return apiCall(RideService.clearHistory, null, 500);
+      // Iyi ishobora gukora nka DELETE request mu gihe kiri imbere
+      localStorage.removeItem('voyage_rides');
+      return { success: true };
     }
   },
 
   users: {
     /**
-     * API to fetch driver profile.
+     * API yo gusoma profile y'umushoferi
      */
     async getProfile() {
-      return apiCall(UserService.getProfile, null, 600);
-    },
-
-    /**
-     * API to update profile information.
-     */
-    async updateProfile(data) {
-      return apiCall(UserService.updateProfile, data, 1000);
+      // Aha hashobora guhamagara /api/user/profile
+      return {
+        firstName: "Driver",
+        lastName: "Partner",
+        email: "driver@voyage.com",
+        role: "Professional Driver",
+        phone: "+250 788 000 000",
+        rating: "4.95"
+      };
     }
   }
 };
