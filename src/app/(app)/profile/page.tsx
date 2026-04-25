@@ -1,30 +1,60 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { CreditCard, Shield, Bell, LogOut, ChevronRight, User, Settings, HelpCircle } from "lucide-react";
+import { CreditCard, Shield, Bell, LogOut, ChevronRight, User, HelpCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useUser, useFirestore, useDoc } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { getAuth } from "firebase/auth";
+import { cn } from "@/lib/utils";
+import { doc } from "firebase/firestore";
 
 export default function ProfilePage() {
+  const { user } = useUser();
+  const db = useFirestore();
+  
+  const userDocRef = user ? doc(db, "users", user.uid) : null;
+  const { data: profile, loading } = useDoc(userDocRef);
+
+  const handleLogout = async () => {
+    const auth = getAuth();
+    await signOut(auth);
+  };
+
+  if (loading) {
+    return (
+      <div className="h-[80vh] flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="container max-w-2xl mx-auto p-4 sm:p-8 space-y-6">
       <div className="flex items-center gap-6 mb-8">
         <Avatar className="h-24 w-24 border-4 border-white shadow-xl">
-          <AvatarImage src="https://picsum.photos/seed/user1/200/200" alt="User" />
-          <AvatarFallback>JD</AvatarFallback>
+          <AvatarImage src={`https://picsum.photos/seed/${user?.uid}/200/200`} alt="User" />
+          <AvatarFallback>{profile?.firstName?.[0]}{profile?.lastName?.[0]}</AvatarFallback>
         </Avatar>
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold text-primary">John Doe</h1>
-          <p className="text-muted-foreground">Premium Passenger • Joined 2023</p>
+          <h1 className="text-3xl font-bold text-primary">
+            {profile?.firstName} {profile?.lastName}
+          </h1>
+          <p className="text-muted-foreground uppercase text-xs font-black tracking-widest">
+            {profile?.role || "Passenger"}
+          </p>
           <div className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold w-fit flex items-center gap-1">
-            ★ 4.98 Rating
+            ★ {profile?.rating || "5.0"} Rating
           </div>
         </div>
       </div>
 
       <div className="grid gap-4">
-        <Card className="border-none shadow-md overflow-hidden group">
+        <Card className="border-none shadow-md overflow-hidden">
           <CardHeader className="bg-primary/5 pb-3">
             <CardTitle className="text-sm font-bold uppercase tracking-wider text-primary flex items-center gap-2">
               <User className="h-4 w-4" /> Personal Information
@@ -33,20 +63,19 @@ export default function ProfilePage() {
           <CardContent className="pt-6 space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Email</Label>
-                <p className="font-semibold">john.doe@example.com</p>
+                <Label className="text-muted-foreground text-[10px] uppercase font-bold">Email</Label>
+                <p className="font-semibold">{user?.email}</p>
               </div>
               <div className="space-y-2">
-                <Label>Phone</Label>
-                <p className="font-semibold">+1 (555) 012-3456</p>
+                <Label className="text-muted-foreground text-[10px] uppercase font-bold">Phone</Label>
+                <p className="font-semibold">{profile?.phone || "Not set"}</p>
               </div>
             </div>
-            <Button variant="outline" size="sm">Edit Profile</Button>
           </CardContent>
         </Card>
 
         <div className="space-y-3">
-          <h3 className="text-lg font-bold px-1">Settings & Security</h3>
+          <h3 className="text-lg font-bold px-1">Settings</h3>
           <div className="grid gap-2">
             {[
               { label: "Payment Methods", icon: CreditCard, color: "text-blue-500", bg: "bg-blue-50" },
@@ -65,14 +94,14 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <Link href="/">
-          <Button variant="destructive" className="w-full h-14 rounded-xl shadow-lg mt-6 gap-2">
-            <LogOut className="h-5 w-5" /> Logout
-          </Button>
-        </Link>
+        <Button 
+          variant="destructive" 
+          className="w-full h-14 rounded-xl shadow-lg mt-6 gap-2"
+          onClick={handleLogout}
+        >
+          <LogOut className="h-5 w-5" /> Logout
+        </Button>
       </div>
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";

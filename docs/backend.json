@@ -1,0 +1,51 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information for passengers and riders.",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["passenger", "rider"] },
+        "rating": { "type": "number" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["firstName", "lastName", "email", "role"]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Details of a ride request and its progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pickup": { "type": "string" },
+        "destination": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "active", "completed", "cancelled"] },
+        "fare": { "type": "string" },
+        "rideType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "driverId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "carModel": { "type": "string" }
+      },
+      "required": ["userId", "pickup", "destination", "status", "fare"]
+    }
+  },
+  "auth": {
+    "providers": ["password", "google"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores user profile data."
+    },
+    "/rides/{rideId}": {
+      "schema": "Ride",
+      "description": "Stores ride booking and history."
+    }
+  }
+}
