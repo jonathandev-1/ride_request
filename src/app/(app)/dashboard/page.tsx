@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -20,7 +21,8 @@ import {
   ShieldCheck,
   MousePointer2,
   Timer,
-  User
+  User,
+  Car
 } from "lucide-react";
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
@@ -69,11 +71,11 @@ export default function DashboardPage() {
   };
 
   const handleStartTrip = async () => {
-    if (!pickup || !destination || !fare) {
+    if (!pickup || !destination) {
       toast({ 
         variant: "destructive",
         title: "Missing Details", 
-        description: "Please enter pickup, destination and fare amount." 
+        description: "Please enter pickup and destination." 
       });
       return;
     }
@@ -81,25 +83,29 @@ export default function DashboardPage() {
     setStatus('requesting');
     
     try {
+      // Simulate API call to save ride
       const newRide = await Backend.rides.saveRide({
         pickup,
         destination,
-        fare: `RWF ${Number(fare).toLocaleString()}`,
-        customerName: user?.role === 'rider' ? 'Alice Keza' : `${user?.firstName} ${user?.lastName}`
+        fare: fare ? `RWF ${Number(fare).toLocaleString()}` : "RWF 2,500",
+        customerName: user?.role === 'rider' ? 'Alice Keza (Passenger)' : `${user?.firstName} ${user?.lastName}`
       });
       
       setTimeout(() => {
         setActiveRide(newRide);
         setStatus('active');
         setProgress(0);
-        toast({ title: "Mission Active", description: user?.role === 'rider' ? "Route and passenger confirmed." : "Driver is on the way!" });
-      }, 2000);
+        toast({ 
+          title: user?.role === 'rider' ? "Mission Active" : "Driver Found!", 
+          description: user?.role === 'rider' ? "Passenger location confirmed." : "Your driver is on the way." 
+        });
+      }, 2500);
       
     } catch (error) {
       toast({ 
         variant: "destructive", 
-        title: "Connection Error", 
-        description: "Failed to communicate with Terminal Server." 
+        title: "System Error", 
+        description: "Failed to connect to the Dispatch Server." 
       });
       setStatus('idle');
     }
@@ -115,6 +121,8 @@ export default function DashboardPage() {
   };
 
   if (!user) return null;
+
+  const isRider = user.role === 'rider';
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
@@ -185,15 +193,15 @@ export default function DashboardPage() {
                   {/* Pickup Input */}
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
-                      <span>{user.role === 'rider' ? 'Pickup Point' : 'My Current Location'}</span>
-                      <span className="text-primary/60 flex items-center gap-1"><MousePointer2 className="h-3 w-3" /> map selection</span>
+                      <span>{isRider ? 'Passenger Location' : 'Where should I be picked up?'}</span>
+                      <span className="text-primary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
                     </Label>
                     <div className="relative group">
                       <div className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-primary/40 flex items-center justify-center">
                         <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                       </div>
                       <Input 
-                        placeholder={user.role === 'rider' ? "Where is the passenger?" : "Where should I be picked up?"} 
+                        placeholder={isRider ? "Search for pickup point..." : "E.g., Kigali City Tower"} 
                         className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
                         value={pickup}
                         onChange={(e) => setPickup(e.target.value)}
@@ -204,13 +212,13 @@ export default function DashboardPage() {
                   {/* Destination Input */}
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
-                      <span>Destination</span>
-                      <span className="text-secondary/60 flex items-center gap-1"><MousePointer2 className="h-3 w-3" /> map selection</span>
+                      <span>{isRider ? 'Destination' : 'Where am I going?'}</span>
+                      <span className="text-secondary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
                     </Label>
                     <div className="relative group">
                       <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-secondary" />
                       <Input 
-                        placeholder="Where are we going?" 
+                        placeholder={isRider ? "Set destination..." : "E.g., Kigali International Airport"} 
                         className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
                         value={destination}
                         onChange={(e) => setDestination(e.target.value)}
@@ -218,14 +226,16 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Fare Input */}
+                  {/* Fare Input (Optional or estimated) */}
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">{user.role === 'rider' ? 'Fare Estimation' : 'Willing to Pay (RWF)'}</Label>
+                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">
+                      {isRider ? 'Estimated Fare (RWF)' : 'Willing to Pay / Estimate (RWF)'}
+                    </Label>
                     <div className="relative group">
                       <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-500" />
                       <Input 
                         type="number"
-                        placeholder="5000" 
+                        placeholder="2500" 
                         className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10"
                         value={fare}
                         onChange={(e) => setFare(e.target.value)}
@@ -235,38 +245,57 @@ export default function DashboardPage() {
                 </div>
 
                 <Button 
-                  className="w-full h-20 text-xl font-black rounded-[2rem] bg-primary hover:bg-primary/90 shadow-2xl shadow-primary/30 group mt-4 transition-all hover:scale-[1.02] active:scale-[0.98]" 
+                  className={cn(
+                    "w-full h-20 text-xl font-black rounded-[2rem] shadow-2xl group mt-4 transition-all hover:scale-[1.02] active:scale-[0.98]",
+                    isRider ? "bg-primary hover:bg-primary/90 shadow-primary/30" : "bg-secondary hover:bg-secondary/90 shadow-secondary/30"
+                  )} 
                   onClick={handleStartTrip}
                 >
-                  {user.role === 'rider' ? 'START MISSION' : 'REQUEST RIDE'} <ChevronRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
+                  {isRider ? 'START MISSION' : 'REQUEST RIDE'} <ChevronRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
                 </Button>
               </div>
             ) : status === 'requesting' ? (
-              <div className="flex-1 flex flex-col items-center justify-center space-y-6">
+              <div className="flex-1 flex flex-col items-center justify-center space-y-8 animate-in zoom-in duration-500">
                  <div className="relative">
-                   <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full animate-pulse" />
-                   <Loader2 className="h-20 w-20 text-primary animate-spin relative" />
+                   <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full animate-pulse" />
+                   <div className="relative w-32 h-32 border-4 border-primary/20 rounded-full flex items-center justify-center">
+                      <Loader2 className="h-20 w-20 text-primary animate-spin" />
+                      <div className="absolute inset-0 border-4 border-t-secondary border-transparent rounded-full animate-[spin_3s_linear_infinite]" />
+                   </div>
                  </div>
-                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase italic">{user.role === 'rider' ? 'Linking Satellite...' : 'Finding Nearest Driver...'}</p>
-                 <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Optimizing Mission Route</p>
+                 <div className="text-center space-y-2">
+                   <p className="text-2xl font-black text-primary tracking-tighter uppercase italic">
+                     {isRider ? 'Linking Satellite...' : 'Searching for Drivers...'}
+                   </p>
+                   <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.4em] animate-pulse">
+                     Encryption Protocol Active
+                   </p>
+                 </div>
               </div>
             ) : (
               <div className="space-y-8 animate-in slide-in-from-bottom-12">
                 <div className="bg-gradient-to-br from-primary to-indigo-900 p-8 rounded-[3rem] shadow-2xl flex items-center gap-6 relative overflow-hidden group">
                   <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
-                    {user.role === 'rider' ? <User className="h-24 w-24" /> : <Car className="h-24 w-24" />}
+                    {isRider ? <User className="h-24 w-24" /> : <Car className="h-24 w-24" />}
                   </div>
-                  <Image 
-                    src={`https://picsum.photos/seed/${user.role === 'rider' ? 'customer' : 'driver'}/200/200`} 
-                    alt="User" 
-                    width={80} 
-                    height={80} 
-                    className="rounded-3xl border-4 border-white/20 relative z-10"
-                  />
+                  <div className="relative z-10 w-20 h-20 rounded-3xl border-4 border-white/20 overflow-hidden shadow-xl">
+                    <Image 
+                      src={`https://picsum.photos/seed/${isRider ? 'passenger' : 'driver'}/200/200`} 
+                      alt="User" 
+                      fill 
+                      className="object-cover"
+                    />
+                  </div>
                   <div className="relative z-10">
-                    <p className="text-[10px] opacity-60 font-black uppercase tracking-widest mb-1">{user.role === 'rider' ? 'Active Passenger' : 'Driver Found'}</p>
-                    <h3 className="text-2xl font-black leading-none">{user.role === 'rider' ? activeRide?.customerName : 'Alice Keza'}</h3>
-                    <p className="text-sm font-bold mt-2 text-secondary">{activeRide?.fare}</p>
+                    <p className="text-[10px] opacity-60 font-black uppercase tracking-widest mb-1">
+                      {isRider ? 'Target Passenger' : 'Assigned Driver'}
+                    </p>
+                    <h3 className="text-2xl font-black leading-none truncate max-w-[200px]">
+                      {isRider ? activeRide?.customerName : 'Alice Keza (Voyage Pro)'}
+                    </h3>
+                    <p className="text-sm font-bold mt-2 text-secondary flex items-center gap-2">
+                      <DollarSign className="h-3 w-3" /> {activeRide?.fare}
+                    </p>
                   </div>
                 </div>
 
@@ -277,7 +306,7 @@ export default function DashboardPage() {
                            <div className="w-2 h-2 rounded-full bg-primary" />
                         </div>
                         <div className="flex-1 overflow-hidden">
-                          <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest">Pickup</p>
+                          <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest">Pickup Location</p>
                           <p className="font-bold text-lg leading-tight truncate">{activeRide?.pickup}</p>
                         </div>
                      </div>
@@ -286,15 +315,15 @@ export default function DashboardPage() {
                            <MapPin className="h-5 w-5 text-secondary" />
                         </div>
                         <div className="flex-1 overflow-hidden">
-                          <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest">Destination</p>
+                          <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest">Target Destination</p>
                           <p className="font-bold text-lg leading-tight truncate">{activeRide?.destination}</p>
                         </div>
                      </div>
                    </div>
 
-                   <div className="space-y-3 pt-4">
+                   <div className="space-y-3 pt-4 border-t border-white/5">
                      <div className="flex justify-between items-end text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                       <span className="flex items-center gap-2"><Timer className="h-3 w-3" /> Mission Progress</span>
+                       <span className="flex items-center gap-2"><Timer className="h-3 w-3 text-primary" /> Mission Progress</span>
                        <span className={cn(
                          "animate-pulse font-black",
                          progress === 100 ? "text-emerald-500" : "text-primary"
@@ -304,7 +333,7 @@ export default function DashboardPage() {
                      </div>
                      <div className="h-3 w-full bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/5">
                        <div 
-                        className="h-full bg-gradient-to-r from-primary to-emerald-500 rounded-full transition-all duration-1000 ease-linear shadow-[0_0_15px_rgba(40,65,189,0.5)]" 
+                        className="h-full bg-gradient-to-r from-primary via-blue-400 to-emerald-500 rounded-full transition-all duration-1000 ease-linear shadow-[0_0_15px_rgba(40,65,189,0.5)]" 
                         style={{ width: `${progress}%` }}
                        />
                      </div>
@@ -313,24 +342,24 @@ export default function DashboardPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <Button variant="outline" className="h-16 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 font-black uppercase text-[10px] tracking-widest">
-                    <ShieldCheck className="mr-2 h-5 w-5 text-emerald-500" /> SOS
+                    <ShieldCheck className="mr-2 h-5 w-5 text-emerald-500" /> SOS HELP
                   </Button>
                   <Button 
                     className={cn(
                       "h-16 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl transition-all",
-                      progress === 100 ? "bg-emerald-500 hover:bg-emerald-600" : "bg-slate-700 opacity-50 cursor-not-allowed"
+                      progress === 100 ? "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20" : "bg-slate-700 opacity-50 cursor-not-allowed"
                     )} 
                     onClick={progress === 100 ? resetTrip : undefined}
                     disabled={progress < 100}
                   >
-                    <CheckCircle2 className="mr-2 h-5 w-5" /> {user.role === 'rider' ? 'FINISH' : 'DONE'}
+                    <CheckCircle2 className="mr-2 h-5 w-5" /> {isRider ? 'COMPLETE' : 'FINISH'}
                   </Button>
                 </div>
               </div>
             )}
             
             <div className="mt-auto pt-10 text-center">
-               <p className="text-[10px] text-slate-600 font-black uppercase tracking-[0.4em]">Voyage Security Protocol v2.5</p>
+               <p className="text-[10px] text-slate-600 font-black uppercase tracking-[0.4em]">Voyage Encryption Protocol v2.5</p>
             </div>
           </div>
         </div>
