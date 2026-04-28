@@ -10,10 +10,11 @@ export interface Ride {
   destination: string;
   fare: string;
   customerName: string;
-  status: 'pending' | 'active' | 'completed' | 'cancelled';
+  status: 'pending' | 'accepted' | 'arriving' | 'active' | 'completed' | 'cancelled';
   createdAt: string;
   pickup: string;
   driverId?: string;
+  driverName?: string;
 }
 
 export const RideService = {
