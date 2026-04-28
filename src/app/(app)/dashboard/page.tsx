@@ -13,32 +13,28 @@ import {
   ChevronRight, 
   Zap, 
   Loader2,
-  Power,
   Navigation,
   DollarSign,
   CheckCircle2,
-  XCircle,
   ShieldCheck,
-  MousePointer2,
   Timer,
   User,
   Car,
   Check,
-  X,
-  Clock
+  Clock,
+  ArrowRightLeft
 } from "lucide-react";
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
 import Image from "next/image";
 import { UserService, UserProfile } from "@/frontend/services/user-service";
 import { RideService, Ride } from "@/frontend/services/ride-service";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/frontend/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/frontend/components/ui/card";
 
 export default function DashboardPage() {
   const { toast } = useToast();
   
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [isSystemActive, setIsSystemActive] = useState(true);
   const [isOnline, setIsOnline] = useState(false);
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
@@ -46,6 +42,9 @@ export default function DashboardPage() {
   const [activeRide, setActiveRide] = useState<Ride | null>(null);
   const [progress, setProgress] = useState(0);
   const [incomingRequest, setIncomingRequest] = useState<any>(null);
+
+  // Estimation State
+  const [estimation, setEstimation] = useState<{ distance: string; time: string; price: string } | null>(null);
 
   useEffect(() => {
     const profile = UserService.getProfile();
@@ -55,24 +54,39 @@ export default function DashboardPage() {
     }
   }, []);
 
+  // Update estimation when locations change
+  useEffect(() => {
+    if (pickup && destination && status === 'idle') {
+      // Simulate estimation logic
+      const dist = (Math.random() * 10 + 2).toFixed(1);
+      const time = Math.round(parseFloat(dist) * 2.5);
+      const price = Math.round(parseFloat(dist) * 450 + 1000);
+      
+      setEstimation({
+        distance: `${dist} km`,
+        time: `${time} mins`,
+        price: `RWF ${price.toLocaleString()}`
+      });
+    } else {
+      setEstimation(null);
+    }
+  }, [pickup, destination, status]);
+
   // Simulate Passenger Ride Request Sequence
   useEffect(() => {
     let timeout: NodeJS.Timeout;
     
     if (status === 'requesting') {
-      // Step 1: Matching
       timeout = setTimeout(() => {
         setStatus('accepted');
         toast({ title: "Driver Matched!", description: "Driver Eric has accepted your request." });
       }, 3000);
     } else if (status === 'accepted') {
-      // Step 2: Driver Coming
       timeout = setTimeout(() => {
         setStatus('arriving');
         toast({ title: "Driver Arriving", description: "Eric is 1 minute away from your location." });
       }, 4000);
     } else if (status === 'arriving') {
-      // Step 3: Ride Started
       timeout = setTimeout(() => {
         setStatus('active');
         setProgress(0);
@@ -144,7 +158,7 @@ export default function DashboardPage() {
       userId: user?.id || 'demo-user',
       pickup,
       destination,
-      fare: "RWF 3,500",
+      fare: estimation?.price || "RWF 3,500",
       customerName: `${user?.firstName} ${user?.lastName}`,
       status: 'pending',
       createdAt: new Date().toISOString()
@@ -191,6 +205,7 @@ export default function DashboardPage() {
     setPickup("");
     setDestination("");
     setProgress(0);
+    setEstimation(null);
   };
 
   if (!user) return null;
@@ -240,7 +255,7 @@ export default function DashboardPage() {
         <MockMap 
           pickup={activeRide?.pickup || pickup}
           destination={activeRide?.destination || destination} 
-          isSystemActive={isSystemActive} 
+          isSystemActive={true} 
           onLocationSelect={handleLocationFromMap}
           progress={progress}
         />
@@ -292,7 +307,7 @@ export default function DashboardPage() {
                       <div className="space-y-2">
                         <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Pickup Location</Label>
                         <Input 
-                          placeholder="Select or type pickup..." 
+                          placeholder="Where are you?" 
                           className="h-14 bg-white/5 border-white/10 rounded-2xl pl-6 text-white font-bold placeholder:text-slate-600"
                           value={pickup}
                           onChange={(e) => setPickup(e.target.value)}
@@ -308,7 +323,46 @@ export default function DashboardPage() {
                         />
                       </div>
                     </div>
-                    <Button className="w-full h-16 text-lg font-black rounded-2xl bg-primary hover:bg-primary/90 mt-4 group shadow-xl shadow-primary/20" onClick={handleRequestRide}>
+
+                    {/* Fare Estimation Card */}
+                    {estimation && (
+                      <Card className="bg-primary/10 border-primary/20 rounded-[2rem] overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">
+                        <CardContent className="p-6">
+                           <div className="flex items-center justify-between mb-6">
+                             <div className="bg-primary p-2 rounded-lg">
+                               <ArrowRightLeft className="h-4 w-4 text-white" />
+                             </div>
+                             <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Trip Summary</span>
+                           </div>
+                           <div className="grid grid-cols-3 gap-4">
+                             <div className="text-center">
+                               <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Distance</p>
+                               <div className="flex items-center justify-center gap-1 text-white font-black italic">
+                                 <Navigation className="h-3 w-3 text-secondary" /> {estimation.distance}
+                               </div>
+                             </div>
+                             <div className="text-center border-x border-white/5">
+                               <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Est. Time</p>
+                               <div className="flex items-center justify-center gap-1 text-white font-black italic">
+                                 <Timer className="h-3 w-3 text-secondary" /> {estimation.time}
+                               </div>
+                             </div>
+                             <div className="text-center">
+                               <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Fare Est.</p>
+                               <div className="flex items-center justify-center gap-1 text-primary font-black italic">
+                                  {estimation.price}
+                               </div>
+                             </div>
+                           </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    <Button 
+                      className="w-full h-16 text-lg font-black rounded-2xl bg-primary hover:bg-primary/90 mt-4 group shadow-xl shadow-primary/20" 
+                      onClick={handleRequestRide}
+                      disabled={!pickup || !destination}
+                    >
                       REQUEST RIDE <ChevronRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                     </Button>
                   </div>
@@ -379,13 +433,19 @@ export default function DashboardPage() {
 
                 {/* Ride Info Card */}
                 <div className="bg-white/5 rounded-[2.5rem] p-8 border border-white/5 space-y-6">
-                   <div className="flex items-center gap-4">
-                     <div className="w-12 h-12 rounded-2xl bg-slate-800 overflow-hidden relative">
-                        <Image src={`https://picsum.photos/seed/${status}/100/100`} alt="Avatar" fill className="object-cover" />
+                   <div className="flex items-center justify-between">
+                     <div className="flex items-center gap-4">
+                       <div className="w-12 h-12 rounded-2xl bg-slate-800 overflow-hidden relative">
+                          <Image src={`https://picsum.photos/seed/${status}/100/100`} alt="Avatar" fill className="object-cover" />
+                       </div>
+                       <div>
+                         <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Your Captain</p>
+                         <p className="text-lg font-black">{activeRide?.driverName || "Eric Partner"}</p>
+                       </div>
                      </div>
-                     <div>
-                       <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Your Captain</p>
-                       <p className="text-lg font-black">{activeRide?.driverName || "Eric Partner"}</p>
+                     <div className="text-right">
+                        <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Total Fare</p>
+                        <p className="text-xl font-black text-secondary italic">{activeRide?.fare}</p>
                      </div>
                    </div>
 
