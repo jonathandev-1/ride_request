@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MockMap } from "@/frontend/components/dashboard/MockMap";
 import { Input } from "@/frontend/components/ui/input";
 import { Button } from "@/frontend/components/ui/button";
@@ -19,7 +19,8 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  MousePointer2
+  MousePointer2,
+  Timer
 } from "lucide-react";
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
@@ -35,6 +36,21 @@ export default function DashboardPage() {
   const [fare, setFare] = useState("");
   const [status, setStatus] = useState<'idle' | 'requesting' | 'active'>('idle');
   const [activeRide, setActiveRide] = useState<any>(null);
+  const [progress, setProgress] = useState(0);
+
+  // Simulate trip progress
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (status === 'active' && progress < 100) {
+      interval = setInterval(() => {
+        setProgress((prev) => {
+          const next = prev + Math.floor(Math.random() * 5) + 1;
+          return next > 100 ? 100 : next;
+        });
+      }, 3000);
+    }
+    return () => clearInterval(interval);
+  }, [status, progress]);
 
   const handleLocationFromMap = (type: 'pickup' | 'destination', label: string) => {
     if (type === 'pickup') setPickup(label);
@@ -65,10 +81,14 @@ export default function DashboardPage() {
         fare: `RWF ${Number(fare).toLocaleString()}`,
       });
       
-      setActiveRide(newRide);
-      setStatus('active');
+      // Artificial delay for satellite connection simulation
+      setTimeout(() => {
+        setActiveRide(newRide);
+        setStatus('active');
+        setProgress(0);
+        toast({ title: "Mission Active", description: "Route and passenger confirmed." });
+      }, 2000);
       
-      toast({ title: "Mission Active", description: "Route and passenger confirmed." });
     } catch (error) {
       toast({ 
         variant: "destructive", 
@@ -85,6 +105,7 @@ export default function DashboardPage() {
     setPickup("");
     setDestination("");
     setFare("");
+    setProgress(0);
   };
 
   return (
@@ -96,6 +117,7 @@ export default function DashboardPage() {
           destination={destination} 
           isSystemActive={isSystemActive} 
           onLocationSelect={handleLocationFromMap}
+          progress={progress}
         />
         
         {/* Terminal Switch Overlay */}
@@ -212,7 +234,7 @@ export default function DashboardPage() {
                 </Button>
                 
                 <p className="text-center text-[9px] text-slate-500 uppercase font-black tracking-widest">
-                  Tip: You can use the map buttons above to pin locations directly.
+                  Tip: Use the map selection buttons to pin coordinates.
                 </p>
               </div>
             ) : status === 'requesting' ? (
@@ -221,8 +243,8 @@ export default function DashboardPage() {
                    <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full animate-pulse" />
                    <Loader2 className="h-20 w-20 text-primary animate-spin relative" />
                  </div>
-                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase italic">Calibrating Route...</p>
-                 <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Establishing Satellite Link</p>
+                 <p className="text-lg font-bold animate-pulse text-primary tracking-tighter uppercase italic">Linking Satellite...</p>
+                 <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Calibrating Optimal Route</p>
               </div>
             ) : (
               <div className="space-y-8 animate-in slide-in-from-bottom-12">
@@ -269,11 +291,19 @@ export default function DashboardPage() {
 
                    <div className="space-y-3 pt-4">
                      <div className="flex justify-between items-end text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                       <span>Voyage Progress</span>
-                       <span className="text-emerald-500 animate-pulse">In Transit</span>
+                       <span className="flex items-center gap-2"><Timer className="h-3 w-3" /> Mission Progress</span>
+                       <span className={cn(
+                         "animate-pulse font-black",
+                         progress === 100 ? "text-emerald-500" : "text-primary"
+                       )}>
+                        {progress === 100 ? "ARRIVED" : `${progress}%`}
+                       </span>
                      </div>
                      <div className="h-3 w-full bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/5">
-                       <div className="h-full bg-emerald-500 w-[75%] rounded-full shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
+                       <div 
+                        className="h-full bg-gradient-to-r from-primary to-emerald-500 rounded-full transition-all duration-1000 ease-linear shadow-[0_0_15px_rgba(40,65,189,0.5)]" 
+                        style={{ width: `${progress}%` }}
+                       />
                      </div>
                    </div>
                 </div>
@@ -282,15 +312,22 @@ export default function DashboardPage() {
                   <Button variant="outline" className="h-16 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 font-black uppercase text-[10px] tracking-widest">
                     <ShieldCheck className="mr-2 h-5 w-5 text-emerald-500" /> Panic
                   </Button>
-                  <Button className="h-16 rounded-2xl bg-emerald-500 hover:bg-emerald-600 font-black uppercase text-[10px] tracking-widest shadow-xl shadow-emerald-500/20" onClick={resetTrip}>
-                    <CheckCircle2 className="mr-2 h-5 w-5" /> Arrived
+                  <Button 
+                    className={cn(
+                      "h-16 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl transition-all",
+                      progress === 100 ? "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20" : "bg-slate-700 opacity-50 cursor-not-allowed"
+                    )} 
+                    onClick={progress === 100 ? resetTrip : undefined}
+                    disabled={progress < 100}
+                  >
+                    <CheckCircle2 className="mr-2 h-5 w-5" /> Finish Trip
                   </Button>
                 </div>
               </div>
             )}
             
             <div className="mt-auto pt-10 text-center">
-               <p className="text-[10px] text-slate-600 font-black uppercase tracking-[0.4em]">Encrypted Session • Kigali Hub • VOYAGE.PROTOCOL</p>
+               <p className="text-[10px] text-slate-600 font-black uppercase tracking-[0.4em]">Voyage Security Protocol • Kigali Cluster</p>
             </div>
           </div>
         </div>
