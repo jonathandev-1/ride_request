@@ -22,28 +22,39 @@ import {
   MousePointer2,
   Timer,
   User,
-  Car
+  Car,
+  Bell,
+  Check,
+  X
 } from "lucide-react";
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
 import Image from "next/image";
 import { Backend } from "@/frontend/lib/api-client";
 import { UserService, UserProfile } from "@/frontend/services/user-service";
+import { RideService } from "@/frontend/services/ride-service";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/frontend/components/ui/card";
 
 export default function DashboardPage() {
   const { toast } = useToast();
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isSystemActive, setIsSystemActive] = useState(true);
+  const [isOnline, setIsOnline] = useState(false);
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [fare, setFare] = useState("");
-  const [status, setStatus] = useState<'idle' | 'requesting' | 'active'>('idle');
+  const [status, setStatus] = useState<'idle' | 'requesting' | 'pending' | 'active'>('idle');
   const [activeRide, setActiveRide] = useState<any>(null);
   const [progress, setProgress] = useState(0);
+  const [incomingRequest, setIncomingRequest] = useState<any>(null);
 
   useEffect(() => {
-    setUser(UserService.getProfile());
+    const profile = UserService.getProfile();
+    setUser(profile);
+    if (profile?.role === 'rider') {
+      setIsOnline(true);
+    }
   }, []);
 
   // Simulate trip progress
@@ -59,6 +70,23 @@ export default function DashboardPage() {
     }
     return () => clearInterval(interval);
   }, [status, progress]);
+
+  // Simulate Incoming Request for Drivers
+  useEffect(() => {
+    if (user?.role === 'rider' && isOnline && status === 'idle' && !incomingRequest) {
+      const timer = setTimeout(() => {
+        setIncomingRequest({
+          id: Math.random().toString(36).substr(2, 9),
+          customerName: "Alice Keza",
+          pickup: "Kigali City Tower",
+          destination: "Kigali International Airport",
+          fare: "RWF 5,000",
+          rating: "4.8"
+        });
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [user, isOnline, status, incomingRequest]);
 
   const handleLocationFromMap = (type: 'pickup' | 'destination', label: string) => {
     if (type === 'pickup') setPickup(label);
@@ -83,23 +111,30 @@ export default function DashboardPage() {
     setStatus('requesting');
     
     try {
-      // Simulate API call to save ride
-      const newRide = await Backend.rides.saveRide({
+      // Simulate passenger requesting a ride
+      const newRide = {
+        id: Math.random().toString(36).substr(2, 9),
+        userId: user?.id || 'demo-user',
         pickup,
         destination,
         fare: fare ? `RWF ${Number(fare).toLocaleString()}` : "RWF 2,500",
-        customerName: user?.role === 'rider' ? 'Alice Keza (Passenger)' : `${user?.firstName} ${user?.lastName}`
-      });
+        customerName: `${user?.firstName} ${user?.lastName}`,
+        status: 'pending' as const,
+        createdAt: new Date().toISOString()
+      };
       
+      await RideService.saveRide(newRide);
+      
+      // Simulate matching logic for passenger
       setTimeout(() => {
         setActiveRide(newRide);
         setStatus('active');
         setProgress(0);
         toast({ 
-          title: user?.role === 'rider' ? "Mission Active" : "Driver Found!", 
-          description: user?.role === 'rider' ? "Passenger location confirmed." : "Your driver is on the way." 
+          title: "Driver Matched!", 
+          description: "Driver Eric is on the way to your location." 
         });
-      }, 2500);
+      }, 4000);
       
     } catch (error) {
       toast({ 
@@ -109,6 +144,36 @@ export default function DashboardPage() {
       });
       setStatus('idle');
     }
+  };
+
+  const handleAcceptRequest = async () => {
+    if (!incomingRequest) return;
+    
+    const ride = {
+      ...incomingRequest,
+      status: 'active',
+      driverId: user?.id,
+      createdAt: new Date().toISOString()
+    };
+    
+    await RideService.saveRide(ride);
+    setActiveRide(ride);
+    setStatus('active');
+    setIncomingRequest(null);
+    setProgress(0);
+    
+    toast({
+      title: "Request Accepted",
+      description: "Mission started. Follow the map to the pickup point.",
+    });
+  };
+
+  const handleRejectRequest = () => {
+    setIncomingRequest(null);
+    toast({
+      title: "Request Rejected",
+      description: "The request has been dismissed.",
+    });
   };
 
   const resetTrip = () => {
@@ -126,18 +191,102 @@ export default function DashboardPage() {
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
+      {/* Incoming Request Notification for Drivers */}
+      {isRider && incomingRequest && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in zoom-in duration-300">
+          <Card className="w-full max-w-md bg-slate-900 border-primary/20 shadow-2xl shadow-primary/20 rounded-[2.5rem] overflow-hidden">
+            <CardHeader className="bg-primary/10 border-b border-white/5 p-8">
+              <div className="flex items-center justify-between mb-2">
+                <Badge className="bg-primary text-white font-black uppercase tracking-widest text-[10px] px-3">New Mission</Badge>
+                <div className="flex items-center gap-1 text-secondary font-black italic">
+                   <DollarSign className="h-4 w-4" /> {incomingRequest.fare}
+                </div>
+              </div>
+              <CardTitle className="text-2xl font-black text-white italic tracking-tighter">Ride Request Received</CardTitle>
+              <CardDescription className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.2em] mt-2">Incoming Transmission</CardDescription>
+            </CardHeader>
+            <CardContent className="p-8 space-y-6">
+              <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
+                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <User className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-black text-white">{incomingRequest.customerName}</p>
+                  <p className="text-[10px] text-slate-500 font-black flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> {incomingRequest.rating} Verified Passenger</p>
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Pickup</p>
+                    <p className="text-sm font-bold text-white">{incomingRequest.pickup}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-4 w-4 text-secondary shrink-0" />
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Destination</p>
+                    <p className="text-sm font-bold text-white">{incomingRequest.destination}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-4">
+                <Button 
+                  variant="outline" 
+                  className="h-16 rounded-2xl border-white/10 bg-white/5 text-white font-black uppercase text-[10px] tracking-widest hover:bg-destructive/10 hover:text-destructive hover:border-destructive/20"
+                  onClick={handleRejectRequest}
+                >
+                  <X className="mr-2 h-5 w-5" /> REJECT
+                </Button>
+                <Button 
+                  className="h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20"
+                  onClick={handleAcceptRequest}
+                >
+                  <Check className="mr-2 h-5 w-5" /> ACCEPT
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Map View */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap 
-          pickup={pickup}
-          destination={destination} 
+          pickup={status === 'active' ? activeRide?.pickup : pickup}
+          destination={status === 'active' ? activeRide?.destination : destination} 
           isSystemActive={isSystemActive} 
           onLocationSelect={handleLocationFromMap}
           progress={progress}
         />
         
         {/* Terminal Switch Overlay */}
-        <div className="absolute top-6 right-6 z-30 pointer-events-auto">
+        <div className="absolute top-6 right-6 z-30 pointer-events-auto flex flex-col gap-3">
+          {isRider && (
+            <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
+              <div className={cn(
+                "p-2 rounded-full",
+                isOnline ? "bg-emerald-500/20 text-emerald-500" : "bg-slate-700/20 text-slate-500"
+              )}>
+                <Navigation className="h-5 w-5" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">Status</span>
+                <span className="text-sm font-bold text-white uppercase tracking-tight">
+                  {isOnline ? 'Online' : 'Offline'}
+                </span>
+              </div>
+              <Switch 
+                checked={isOnline} 
+                onCheckedChange={setIsOnline}
+                className="data-[state=checked]:bg-emerald-500"
+              />
+            </div>
+          )}
+          
           <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 p-4 rounded-[2rem] flex items-center gap-4 shadow-2xl">
             <div className={cn(
               "p-2 rounded-full",
@@ -146,9 +295,9 @@ export default function DashboardPage() {
               <Power className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">System Status</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-none">System</span>
               <span className="text-sm font-bold text-white uppercase tracking-tight">
-                {isSystemActive ? 'Online' : 'Offline'}
+                {isSystemActive ? 'Online' : 'Locked'}
               </span>
             </div>
             <Switch 
@@ -189,70 +338,72 @@ export default function DashboardPage() {
               </div>
             ) : status === 'idle' ? (
               <div className="space-y-8 animate-in slide-in-from-left-8">
-                <div className="space-y-6">
-                  {/* Pickup Input */}
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
-                      <span>{isRider ? 'Passenger Location' : 'Where should I be picked up?'}</span>
-                      <span className="text-primary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
-                    </Label>
-                    <div className="relative group">
-                      <div className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-primary/40 flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                {isRider ? (
+                   <div className="flex-1 flex flex-col items-center justify-center text-center py-20 space-y-6">
+                      <div className={cn(
+                        "w-32 h-32 rounded-full border-4 flex items-center justify-center transition-all duration-500",
+                        isOnline ? "border-emerald-500/30 bg-emerald-500/10" : "border-slate-800 bg-slate-900"
+                      )}>
+                        <Navigation className={cn("h-12 w-12", isOnline ? "text-emerald-500 animate-pulse" : "text-slate-700")} />
                       </div>
-                      <Input 
-                        placeholder={isRider ? "Search for pickup point..." : "E.g., Kigali City Tower"} 
-                        className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
-                        value={pickup}
-                        onChange={(e) => setPickup(e.target.value)}
-                      />
+                      <div className="space-y-2">
+                        <h2 className="text-2xl font-black italic">{isOnline ? 'Waiting for Missions' : 'System Offline'}</h2>
+                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest leading-relaxed">
+                          {isOnline ? 'Scanning for nearby ride requests...' : 'Go online to start receiving missions.'}
+                        </p>
+                      </div>
+                      {!isOnline && (
+                        <Button className="rounded-full bg-emerald-500 hover:bg-emerald-600 px-8 h-14 font-black uppercase tracking-widest gap-2" onClick={() => setIsOnline(true)}>
+                          <Power className="h-4 w-4" /> Go Online
+                        </Button>
+                      )}
+                   </div>
+                ) : (
+                  <div className="space-y-6">
+                    {/* Pickup Input */}
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
+                        <span>Where should I be picked up?</span>
+                        <span className="text-primary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
+                      </Label>
+                      <div className="relative group">
+                        <div className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-primary/40 flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        </div>
+                        <Input 
+                          placeholder="Search for pickup point..." 
+                          className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
+                          value={pickup}
+                          onChange={(e) => setPickup(e.target.value)}
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Destination Input */}
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
-                      <span>{isRider ? 'Destination' : 'Where am I going?'}</span>
-                      <span className="text-secondary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
-                    </Label>
-                    <div className="relative group">
-                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-secondary" />
-                      <Input 
-                        placeholder={isRider ? "Set destination..." : "E.g., Kigali International Airport"} 
-                        className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
-                        value={destination}
-                        onChange={(e) => setDestination(e.target.value)}
-                      />
+                    {/* Destination Input */}
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1 flex items-center justify-between">
+                        <span>Where am I going?</span>
+                        <span className="text-secondary/60 flex items-center gap-1 cursor-help"><MousePointer2 className="h-3 w-3" /> or select on map</span>
+                      </Label>
+                      <div className="relative group">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-secondary" />
+                        <Input 
+                          placeholder="Set destination..." 
+                          className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10 transition-all"
+                          value={destination}
+                          onChange={(e) => setDestination(e.target.value)}
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Fare Input (Optional or estimated) */}
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">
-                      {isRider ? 'Estimated Fare (RWF)' : 'Willing to Pay / Estimate (RWF)'}
-                    </Label>
-                    <div className="relative group">
-                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-500" />
-                      <Input 
-                        type="number"
-                        placeholder="2500" 
-                        className="h-16 bg-white/5 border-white/10 rounded-2xl pl-12 text-lg font-bold placeholder:text-slate-600 focus:bg-white/10"
-                        value={fare}
-                        onChange={(e) => setFare(e.target.value)}
-                      />
-                    </div>
+                    <Button 
+                      className="w-full h-20 text-xl font-black rounded-[2rem] shadow-2xl bg-primary hover:bg-primary/90 shadow-primary/30 group mt-4 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                      onClick={handleStartTrip}
+                    >
+                      REQUEST RIDE <ChevronRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
+                    </Button>
                   </div>
-                </div>
-
-                <Button 
-                  className={cn(
-                    "w-full h-20 text-xl font-black rounded-[2rem] shadow-2xl group mt-4 transition-all hover:scale-[1.02] active:scale-[0.98]",
-                    isRider ? "bg-primary hover:bg-primary/90 shadow-primary/30" : "bg-secondary hover:bg-secondary/90 shadow-secondary/30"
-                  )} 
-                  onClick={handleStartTrip}
-                >
-                  {isRider ? 'START MISSION' : 'REQUEST RIDE'} <ChevronRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
-                </Button>
+                )}
               </div>
             ) : status === 'requesting' ? (
               <div className="flex-1 flex flex-col items-center justify-center space-y-8 animate-in zoom-in duration-500">
@@ -291,7 +442,7 @@ export default function DashboardPage() {
                       {isRider ? 'Target Passenger' : 'Assigned Driver'}
                     </p>
                     <h3 className="text-2xl font-black leading-none truncate max-w-[200px]">
-                      {isRider ? activeRide?.customerName : 'Alice Keza (Voyage Pro)'}
+                      {activeRide?.customerName || 'Partner'}
                     </h3>
                     <p className="text-sm font-bold mt-2 text-secondary flex items-center gap-2">
                       <DollarSign className="h-3 w-3" /> {activeRide?.fare}
@@ -352,7 +503,7 @@ export default function DashboardPage() {
                     onClick={progress === 100 ? resetTrip : undefined}
                     disabled={progress < 100}
                   >
-                    <CheckCircle2 className="mr-2 h-5 w-5" /> {isRider ? 'COMPLETE' : 'FINISH'}
+                    <CheckCircle2 className="mr-2 h-5 w-5" /> COMPLETE
                   </Button>
                 </div>
               </div>
