@@ -53,18 +53,20 @@ export default function DashboardPage() {
   useEffect(() => {
     const profile = UserService.getProfile();
     setUser(profile);
+    
+    // Initial stats fetch
+    RideService.getRides().then(rides => {
+      const completed = rides.filter(r => r.status === 'completed');
+      setCompletedCount(completed.length);
+      const total = completed.reduce((acc, curr) => {
+        const val = parseInt(curr.fare.replace(/[^0-9]/g, '')) || 0;
+        return acc + val;
+      }, 0);
+      setEarnings(total);
+    });
+
     if (profile?.role === 'rider') {
       setIsOnline(true);
-      // Fetch initial earnings from history
-      RideService.getRides().then(rides => {
-        const completed = rides.filter(r => r.status === 'completed');
-        setCompletedCount(completed.length);
-        const total = completed.reduce((acc, curr) => {
-          const val = parseInt(curr.fare.replace(/[^0-9]/g, '')) || 0;
-          return acc + val;
-        }, 0);
-        setEarnings(total);
-      });
     }
   }, []);
 
@@ -105,7 +107,7 @@ export default function DashboardPage() {
     return () => clearTimeout(timeout);
   }, [status, toast]);
 
-  // Trip Progress Simulation
+  // Trip Progress Simulation & Completion Persistence
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (status === 'active' && progress < 100) {
@@ -117,17 +119,28 @@ export default function DashboardPage() {
       }, 1500);
     } else if (status === 'active' && progress === 100) {
       setStatus('completed');
-      if (user?.role === 'rider') {
-        const fareValue = parseInt(activeRide?.fare.replace(/[^0-9]/g, '') || '0');
-        setEarnings(prev => prev + fareValue);
-        setCompletedCount(prev => prev + 1);
+      
+      // PERSIST TRIP TO HISTORY
+      if (activeRide) {
+        const completedRide: Ride = {
+          ...activeRide,
+          status: 'completed'
+        };
+        RideService.saveRide(completedRide);
+        
+        if (user?.role === 'rider') {
+          const fareValue = parseInt(activeRide.fare.replace(/[^0-9]/g, '') || '0');
+          setEarnings(prev => prev + fareValue);
+          setCompletedCount(prev => prev + 1);
+        }
       }
+      
       toast({ title: "Mission Accomplished", description: "Target destination reached successfully." });
     }
     return () => clearInterval(interval);
   }, [status, progress, toast, user, activeRide]);
 
-  // Rider Request Simulation
+  // Rider Request Simulation for Drivers
   useEffect(() => {
     if (user?.role === 'rider' && isOnline && status === 'idle' && !incomingRequest) {
       const timer = setTimeout(() => {
@@ -163,6 +176,7 @@ export default function DashboardPage() {
       createdAt: new Date().toISOString()
     };
     setActiveRide(newRide);
+    // Initial save (will be updated when completed)
     await RideService.saveRide(newRide);
   };
 

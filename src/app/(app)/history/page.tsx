@@ -1,22 +1,24 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader } from "@/frontend/components/ui/card";
 import { Badge } from "@/frontend/components/ui/badge";
-import { MapPin, Calendar, Star, Inbox, Car, Trash2, Loader2 } from "lucide-react";
+import { MapPin, Calendar, Star, Inbox, Car, Trash2, Loader2, Clock, Navigation } from "lucide-react";
 import { cn } from "@/frontend/lib/utils";
 import Link from "next/link";
 import { Button } from "@/frontend/components/ui/button";
-import { Backend } from "@/frontend/lib/api-client";
+import { RideService, Ride } from "@/frontend/services/ride-service";
 
 export default function HistoryPage() {
-  const [rides, setRides] = useState<any[]>([]);
+  const [rides, setRides] = useState<Ride[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchHistory() {
       try {
-        const data = await Backend.rides.getHistory();
+        const data = await RideService.getRides();
+        // Filter to only show completed or relevant trips
         setRides(data || []);
       } catch (error) {
         console.error("Failed to fetch history:", error);
@@ -28,7 +30,7 @@ export default function HistoryPage() {
   }, []);
 
   const clearHistory = async () => {
-    await Backend.rides.clearAll();
+    await RideService.clearHistory();
     setRides([]);
   };
 
@@ -49,7 +51,12 @@ export default function HistoryPage() {
           <p className="text-muted-foreground text-sm font-medium">Review your past performance and earnings.</p>
         </div>
         {rides.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearHistory} className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl font-bold uppercase text-[10px] tracking-widest">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={clearHistory} 
+            className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl font-bold uppercase text-[10px] tracking-widest"
+          >
             <Trash2 className="h-4 w-4 mr-2" /> Wipe Terminal
           </Button>
         )}
@@ -73,17 +80,19 @@ export default function HistoryPage() {
           </Link>
         </Card>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-6 pb-20 sm:pb-8">
           {rides.map((trip) => (
-            <Card key={trip.id} className="border-none shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden group rounded-[2rem]">
-              <CardHeader className="bg-slate-50 pb-3 flex flex-row items-center justify-between px-8 border-b">
+            <Card key={trip.id} className="border-none shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden group rounded-[2rem] bg-white">
+              <CardHeader className="bg-slate-50 pb-3 flex flex-row items-center justify-between px-8 border-b border-slate-100">
                 <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
                   <Calendar className="h-3.5 w-3.5" /> 
                   {new Date(trip.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                  <Clock className="h-3.5 w-3.5 ml-2" />
+                  {new Date(trip.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                 </div>
                 <Badge className={cn(
                   "border-none uppercase text-[10px] font-black tracking-[0.1em] px-3 py-1",
-                  "bg-emerald-100 text-emerald-700"
+                  trip.status === 'completed' ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"
                 )}>
                   {trip.status}
                 </Badge>
@@ -91,7 +100,9 @@ export default function HistoryPage() {
               <CardContent className="pt-8 px-8 pb-8">
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto] gap-8">
                   <div className="space-y-6 relative">
+                    {/* Visual Route Line */}
                     <div className="absolute left-[11px] top-3 bottom-3 w-[2px] bg-slate-100 group-hover:bg-primary/20 transition-colors" />
+                    
                     <div className="flex items-start gap-5 relative z-10">
                       <div className="w-[24px] h-[24px] rounded-full bg-secondary flex items-center justify-center shrink-0 border-4 border-white shadow-sm">
                         <div className="w-2 h-2 rounded-full bg-white" />
@@ -101,20 +112,23 @@ export default function HistoryPage() {
                         <p className="font-bold text-slate-900 leading-tight">{trip.pickup}</p>
                       </div>
                     </div>
+                    
                     <div className="flex items-start gap-5 relative z-10">
                       <div className="w-[24px] h-[24px] rounded-full bg-primary flex items-center justify-center shrink-0 border-4 border-white shadow-sm">
                         <MapPin className="h-3 w-3 text-white" />
                       </div>
                       <div className="text-sm">
-                        <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest mb-1">Destination</p>
+                        <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest mb-1">Target Destination</p>
                         <p className="font-bold text-slate-900 leading-tight">{trip.destination}</p>
                       </div>
                     </div>
                   </div>
+                  
                   <div className="flex flex-col items-end justify-between border-t sm:border-t-0 sm:border-l pt-6 sm:pt-0 sm:pl-8 border-slate-100">
                     <div className="text-right">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Fare</p>
                       <p className="text-3xl font-black text-primary tracking-tighter leading-none italic">{trip.fare}</p>
-                      <div className="flex items-center gap-1 justify-end mt-3 text-yellow-400">
+                      <div className="flex items-center gap-1 justify-end mt-4 text-yellow-400">
                         {[...Array(5)].map((_, i) => (
                           <Star key={i} className="h-3 w-3 fill-current" />
                         ))}
