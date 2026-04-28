@@ -22,7 +22,9 @@ import {
   Car,
   Check,
   Clock,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Trophy,
+  Activity
 } from "lucide-react";
 import { useToast } from "@/frontend/hooks/use-toast";
 import { cn } from "@/frontend/lib/utils";
@@ -42,6 +44,8 @@ export default function DashboardPage() {
   const [activeRide, setActiveRide] = useState<Ride | null>(null);
   const [progress, setProgress] = useState(0);
   const [incomingRequest, setIncomingRequest] = useState<any>(null);
+  const [earnings, setEarnings] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
 
   // Estimation State
   const [estimation, setEstimation] = useState<{ distance: string; time: string; price: string } | null>(null);
@@ -51,13 +55,22 @@ export default function DashboardPage() {
     setUser(profile);
     if (profile?.role === 'rider') {
       setIsOnline(true);
+      // Fetch initial earnings from history
+      RideService.getRides().then(rides => {
+        const completed = rides.filter(r => r.status === 'completed');
+        setCompletedCount(completed.length);
+        const total = completed.reduce((acc, curr) => {
+          const val = parseInt(curr.fare.replace(/[^0-9]/g, '')) || 0;
+          return acc + val;
+        }, 0);
+        setEarnings(total);
+      });
     }
   }, []);
 
   // Update estimation when locations change
   useEffect(() => {
     if (pickup && destination && status === 'idle') {
-      // Simulate estimation logic
       const dist = (Math.random() * 10 + 2).toFixed(1);
       const time = Math.round(parseFloat(dist) * 2.5);
       const price = Math.round(parseFloat(dist) * 450 + 1000);
@@ -72,49 +85,49 @@ export default function DashboardPage() {
     }
   }, [pickup, destination, status]);
 
-  // Simulate Passenger Ride Request Sequence
+  // Simulation Sequence
   useEffect(() => {
     let timeout: NodeJS.Timeout;
-    
     if (status === 'requesting') {
       timeout = setTimeout(() => {
         setStatus('accepted');
-        toast({ title: "Driver Matched!", description: "Driver Eric has accepted your request." });
+        toast({ title: "Driver Matched!", description: "Captain Eric has accepted your mission." });
       }, 3000);
     } else if (status === 'accepted') {
-      timeout = setTimeout(() => {
-        setStatus('arriving');
-        toast({ title: "Driver Arriving", description: "Eric is 1 minute away from your location." });
-      }, 4000);
+      timeout = setTimeout(() => setStatus('arriving'), 4000);
     } else if (status === 'arriving') {
       timeout = setTimeout(() => {
         setStatus('active');
         setProgress(0);
-        toast({ title: "Ride Started", description: "You are now on your way to destination." });
+        toast({ title: "Mission Active", description: "You are now on your way to destination." });
       }, 4000);
     }
-
     return () => clearTimeout(timeout);
   }, [status, toast]);
 
-  // Simulate trip progress
+  // Trip Progress Simulation
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (status === 'active' && progress < 100) {
       interval = setInterval(() => {
         setProgress((prev) => {
-          const next = prev + Math.floor(Math.random() * 5) + 2;
+          const next = prev + Math.floor(Math.random() * 8) + 3;
           return next > 100 ? 100 : next;
         });
-      }, 2000);
+      }, 1500);
     } else if (status === 'active' && progress === 100) {
       setStatus('completed');
-      toast({ title: "Arrived!", description: "You have reached your destination." });
+      if (user?.role === 'rider') {
+        const fareValue = parseInt(activeRide?.fare.replace(/[^0-9]/g, '') || '0');
+        setEarnings(prev => prev + fareValue);
+        setCompletedCount(prev => prev + 1);
+      }
+      toast({ title: "Mission Accomplished", description: "Target destination reached successfully." });
     }
     return () => clearInterval(interval);
-  }, [status, progress, toast]);
+  }, [status, progress, toast, user, activeRide]);
 
-  // Simulate Incoming Request for Drivers
+  // Rider Request Simulation
   useEffect(() => {
     if (user?.role === 'rider' && isOnline && status === 'idle' && !incomingRequest) {
       const timer = setTimeout(() => {
@@ -122,11 +135,11 @@ export default function DashboardPage() {
           id: Math.random().toString(36).substr(2, 9),
           customerName: "Alice Keza",
           pickup: "Kigali City Tower",
-          destination: "Kigali International Airport",
-          fare: "RWF 5,000",
-          rating: "4.8"
+          destination: "Kigali Airport",
+          fare: "RWF 6,500",
+          rating: "4.9"
         });
-      }, 7000);
+      }, 6000);
       return () => clearTimeout(timer);
     }
   }, [user, isOnline, status, incomingRequest]);
@@ -134,28 +147,14 @@ export default function DashboardPage() {
   const handleLocationFromMap = (type: 'pickup' | 'destination', label: string) => {
     if (type === 'pickup') setPickup(label);
     else setDestination(label);
-    
-    toast({
-      title: "Map Selected",
-      description: `${type.toUpperCase()} set to: ${label}`,
-    });
   };
 
   const handleRequestRide = async () => {
-    if (!pickup || !destination) {
-      toast({ 
-        variant: "destructive",
-        title: "Missing Details", 
-        description: "Please enter pickup and destination." 
-      });
-      return;
-    }
-    
+    if (!pickup || !destination) return;
     setStatus('requesting');
-    
     const newRide: Ride = {
       id: Math.random().toString(36).substr(2, 9),
-      userId: user?.id || 'demo-user',
+      userId: user?.id || 'demo',
       pickup,
       destination,
       fare: estimation?.price || "RWF 3,500",
@@ -163,14 +162,12 @@ export default function DashboardPage() {
       status: 'pending',
       createdAt: new Date().toISOString()
     };
-    
     setActiveRide(newRide);
     await RideService.saveRide(newRide);
   };
 
   const handleAcceptRequest = async () => {
     if (!incomingRequest) return;
-    
     const ride: Ride = {
       ...incomingRequest,
       status: 'active',
@@ -178,25 +175,12 @@ export default function DashboardPage() {
       driverName: `${user?.firstName} ${user?.lastName}`,
       createdAt: new Date().toISOString()
     };
-    
     await RideService.saveRide(ride);
     setActiveRide(ride);
     setStatus('active');
     setIncomingRequest(null);
     setProgress(0);
-    
-    toast({
-      title: "Request Accepted",
-      description: "Mission started. Follow the map to the pickup point.",
-    });
-  };
-
-  const handleRejectRequest = () => {
-    setIncomingRequest(null);
-    toast({
-      title: "Request Rejected",
-      description: "The request has been dismissed.",
-    });
+    toast({ title: "Request Accepted", description: "Follow the signal to pickup location." });
   };
 
   const resetTrip = () => {
@@ -209,48 +193,54 @@ export default function DashboardPage() {
   };
 
   if (!user) return null;
-
   const isRider = user.role === 'rider';
 
   return (
     <div className="relative h-screen flex flex-col sm:flex-row bg-slate-950 overflow-hidden font-body">
-      {/* Incoming Request Notification for Drivers */}
+      {/* Incoming Request Notification */}
       {isRider && incomingRequest && (
         <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in zoom-in duration-300">
           <Card className="w-full max-w-md bg-slate-900 border-primary/20 shadow-2xl shadow-primary/20 rounded-[2.5rem] overflow-hidden">
-            <CardHeader className="bg-primary/10 border-b border-white/5 p-8">
-              <div className="flex items-center justify-between mb-2">
-                <Badge className="bg-primary text-white font-black uppercase tracking-widest text-[10px] px-3">New Mission</Badge>
-                <div className="flex items-center gap-1 text-secondary font-black italic">
-                   <DollarSign className="h-4 w-4" /> {incomingRequest.fare}
-                </div>
-              </div>
-              <CardTitle className="text-2xl font-black text-white italic tracking-tighter">Ride Request Received</CardTitle>
+            <CardHeader className="bg-primary/10 border-b border-white/5 p-8 text-center">
+              <Badge className="bg-primary text-white font-black uppercase tracking-widest text-[10px] mb-4">Urgent Dispatch</Badge>
+              <CardTitle className="text-3xl font-black text-white italic tracking-tighter">NEW MISSION</CardTitle>
             </CardHeader>
             <CardContent className="p-8 space-y-6">
               <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
-                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
                   <User className="h-6 w-6 text-primary" />
                 </div>
                 <div>
                   <p className="text-sm font-black text-white">{incomingRequest.customerName}</p>
-                  <p className="text-[10px] text-slate-500 font-black flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> 4.8 Verified Passenger</p>
+                  <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-500" /> {incomingRequest.rating} Rating
+                  </p>
+                </div>
+                <div className="ml-auto text-right">
+                  <p className="text-[10px] text-slate-500 uppercase font-black">Est. Fare</p>
+                  <p className="text-lg font-black text-emerald-400 italic">{incomingRequest.fare}</p>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-2 h-2 rounded-full bg-primary mt-1.5" />
+                  <p className="text-xs font-bold text-slate-400 truncate">{incomingRequest.pickup}</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-3.5 w-3.5 text-secondary" />
+                  <p className="text-xs font-bold text-slate-400 truncate">{incomingRequest.destination}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4 pt-4">
-                <Button variant="outline" className="h-16 rounded-2xl border-white/10 bg-white/5 text-white font-black uppercase text-[10px] tracking-widest" onClick={handleRejectRequest}>
-                  REJECT
-                </Button>
-                <Button className="h-16 rounded-2xl bg-primary text-white font-black uppercase text-[10px] tracking-widest" onClick={handleAcceptRequest}>
-                  ACCEPT
-                </Button>
+                <Button variant="outline" className="h-16 rounded-2xl border-white/10 bg-white/5 text-white font-black" onClick={() => setIncomingRequest(null)}>REJECT</Button>
+                <Button className="h-16 rounded-2xl bg-primary text-white font-black" onClick={handleAcceptRequest}>ACCEPT MISSION</Button>
               </div>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Map View */}
+      {/* Map Section */}
       <div className="flex-1 relative order-2 sm:order-1 h-full min-h-[40vh] sm:min-h-full">
         <MockMap 
           pickup={activeRide?.pickup || pickup}
@@ -260,14 +250,15 @@ export default function DashboardPage() {
           progress={progress}
         />
         
-        {/* Terminal HUD */}
+        {/* Map Overlays */}
         <div className="absolute top-6 right-6 z-30 flex flex-col gap-3">
           {isRider && (
-            <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 p-4 rounded-3xl flex items-center gap-4 shadow-2xl">
-              <Navigation className={cn("h-5 w-5", isOnline ? "text-emerald-500" : "text-slate-500")} />
-              <div className="flex flex-col pr-4">
-                <span className="text-[9px] font-black uppercase tracking-widest text-white/50">Status</span>
-                <span className="text-sm font-bold text-white uppercase">{isOnline ? 'Online' : 'Offline'}</span>
+            <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-4 rounded-3xl flex items-center gap-4 shadow-2xl">
+              <div className="flex flex-col pr-4 border-r border-white/10">
+                <span className="text-[9px] font-black uppercase tracking-widest text-white/50 mb-1">Status</span>
+                <span className={cn("text-xs font-bold uppercase", isOnline ? "text-emerald-400" : "text-slate-500")}>
+                  {isOnline ? 'Active Scanning' : 'Terminal Locked'}
+                </span>
               </div>
               <Switch checked={isOnline} onCheckedChange={setIsOnline} className="data-[state=checked]:bg-emerald-500" />
             </div>
@@ -275,83 +266,103 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Control Panel */}
+      {/* Control Panel Section */}
       <div className="w-full sm:w-[500px] p-4 sm:p-6 sm:absolute sm:top-0 sm:left-0 z-20 h-fit sm:h-full order-1 sm:order-2 overflow-auto pointer-events-none">
         <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-3xl sm:h-[calc(100vh-3rem)] sm:my-6 rounded-[3rem] shadow-2xl border border-white/10 flex flex-col overflow-hidden text-white">
           <div className="p-8 sm:p-10 flex flex-col h-full">
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-4">
-                <div className="bg-primary p-2.5 rounded-xl shadow-lg shadow-primary/40">
+                <div className="bg-primary p-2.5 rounded-xl">
                   <Zap className="h-5 w-5 fill-current text-white" />
                 </div>
                 <h1 className="text-xl font-black italic uppercase tracking-tighter">VOYAGE<span className="text-primary">.{user.role}</span></h1>
               </div>
-              <Badge variant="outline" className="border-white/20 text-emerald-400 gap-1.5 px-3 py-1 bg-emerald-500/5">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+              <Badge variant="outline" className="border-white/20 text-emerald-400 gap-1.5 px-3 py-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live Terminal
               </Badge>
             </div>
 
             {status === 'idle' ? (
               <div className="space-y-6">
                 {isRider ? (
-                   <div className="py-20 text-center space-y-6">
-                      <div className="w-32 h-32 rounded-full border-4 border-slate-800 bg-slate-900 flex items-center justify-center mx-auto">
-                        <Navigation className={cn("h-12 w-12", isOnline ? "text-emerald-500 animate-pulse" : "text-slate-700")} />
+                  <div className="space-y-6">
+                    {/* Driver Earnings & Stats Card */}
+                    <Card className="bg-primary/10 border-primary/20 rounded-[2.5rem] overflow-hidden">
+                      <CardContent className="p-8">
+                        <div className="flex items-center justify-between mb-8">
+                           <div className="bg-primary/20 p-3 rounded-2xl">
+                              <Trophy className="h-6 w-6 text-primary" />
+                           </div>
+                           <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Today's Performance</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-8">
+                          <div>
+                            <p className="text-[10px] font-black text-slate-500 uppercase mb-2">Total Earnings</p>
+                            <p className="text-3xl font-black text-white italic tracking-tighter">RWF {earnings.toLocaleString()}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[10px] font-black text-slate-500 uppercase mb-2">Completed Missions</p>
+                            <p className="text-3xl font-black text-secondary italic tracking-tighter">{completedCount}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <div className="py-12 text-center space-y-6">
+                      <div className={cn(
+                        "w-24 h-24 rounded-full border-4 flex items-center justify-center mx-auto transition-all duration-700",
+                        isOnline ? "border-emerald-500/20 bg-emerald-500/5" : "border-slate-800 bg-slate-900"
+                      )}>
+                        <Activity className={cn("h-10 w-10", isOnline ? "text-emerald-500 animate-pulse" : "text-slate-700")} />
                       </div>
-                      <h2 className="text-2xl font-black italic">{isOnline ? 'Scanning for Missions...' : 'System Locked'}</h2>
-                      {!isOnline && <Button className="rounded-full bg-emerald-500 px-8 h-12 font-black uppercase" onClick={() => setIsOnline(true)}>GO ONLINE</Button>}
-                   </div>
+                      <div className="space-y-2">
+                        <h2 className="text-2xl font-black italic">{isOnline ? 'Scanning for Missions...' : 'Terminal Locked'}</h2>
+                        <p className="text-sm text-slate-500 font-medium">
+                          {isOnline ? 'Stay in the high-demand area to receive faster dispatches.' : 'Unlock the terminal to start receiving ride requests.'}
+                        </p>
+                      </div>
+                      {!isOnline && <Button className="rounded-full bg-emerald-500 px-10 h-14 font-black uppercase" onClick={() => setIsOnline(true)}>GO ONLINE</Button>}
+                    </div>
+                  </div>
                 ) : (
+                  /* Passenger Request Form */
                   <div className="space-y-6">
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Pickup Location</Label>
+                        <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Pickup Point</Label>
                         <Input 
-                          placeholder="Where are you?" 
-                          className="h-14 bg-white/5 border-white/10 rounded-2xl pl-6 text-white font-bold placeholder:text-slate-600"
+                          placeholder="Search pickup location..." 
+                          className="h-14 bg-white/5 border-white/10 rounded-2xl pl-6 text-white font-bold"
                           value={pickup}
                           onChange={(e) => setPickup(e.target.value)}
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Destination</Label>
+                        <Label className="text-[10px] uppercase font-black text-slate-500 tracking-widest ml-1">Destination Target</Label>
                         <Input 
-                          placeholder="Where are you going?" 
-                          className="h-14 bg-white/5 border-white/10 rounded-2xl pl-6 text-white font-bold placeholder:text-slate-600"
+                          placeholder="Search destination..." 
+                          className="h-14 bg-white/5 border-white/10 rounded-2xl pl-6 text-white font-bold"
                           value={destination}
                           onChange={(e) => setDestination(e.target.value)}
                         />
                       </div>
                     </div>
 
-                    {/* Fare Estimation Card */}
                     {estimation && (
-                      <Card className="bg-primary/10 border-primary/20 rounded-[2rem] overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">
+                      <Card className="bg-primary/10 border-primary/20 rounded-[2rem] overflow-hidden animate-in fade-in slide-in-from-top-4">
                         <CardContent className="p-6">
-                           <div className="flex items-center justify-between mb-6">
-                             <div className="bg-primary p-2 rounded-lg">
-                               <ArrowRightLeft className="h-4 w-4 text-white" />
-                             </div>
-                             <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Trip Summary</span>
-                           </div>
-                           <div className="grid grid-cols-3 gap-4">
-                             <div className="text-center">
+                           <div className="grid grid-cols-3 gap-4 text-center">
+                             <div>
                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Distance</p>
-                               <div className="flex items-center justify-center gap-1 text-white font-black italic">
-                                 <Navigation className="h-3 w-3 text-secondary" /> {estimation.distance}
-                               </div>
+                               <div className="text-sm font-black italic">{estimation.distance}</div>
                              </div>
-                             <div className="text-center border-x border-white/5">
+                             <div className="border-x border-white/5">
                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Est. Time</p>
-                               <div className="flex items-center justify-center gap-1 text-white font-black italic">
-                                 <Timer className="h-3 w-3 text-secondary" /> {estimation.time}
-                               </div>
+                               <div className="text-sm font-black italic">{estimation.time}</div>
                              </div>
-                             <div className="text-center">
+                             <div>
                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Fare Est.</p>
-                               <div className="flex items-center justify-center gap-1 text-primary font-black italic">
-                                  {estimation.price}
-                               </div>
+                               <div className="text-sm font-black text-primary italic">{estimation.price}</div>
                              </div>
                            </div>
                         </CardContent>
@@ -359,66 +370,65 @@ export default function DashboardPage() {
                     )}
 
                     <Button 
-                      className="w-full h-16 text-lg font-black rounded-2xl bg-primary hover:bg-primary/90 mt-4 group shadow-xl shadow-primary/20" 
+                      className="w-full h-16 text-lg font-black rounded-2xl bg-primary shadow-xl shadow-primary/20" 
                       onClick={handleRequestRide}
                       disabled={!pickup || !destination}
                     >
-                      REQUEST RIDE <ChevronRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                      REQUEST MISSION <ChevronRight className="ml-2 h-5 w-5" />
                     </Button>
                   </div>
                 )}
               </div>
             ) : status === 'requesting' ? (
-              <div className="flex-1 flex flex-col items-center justify-center space-y-8 animate-in zoom-in">
+              <div className="flex-1 flex flex-col items-center justify-center space-y-8">
                  <div className="relative w-24 h-24">
                     <Loader2 className="h-full w-full text-primary animate-spin" />
-                    <div className="absolute inset-0 flex items-center justify-center"><Navigation className="h-8 w-8 text-primary" /></div>
+                    <Navigation className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary" />
                  </div>
                  <div className="text-center space-y-2">
-                   <p className="text-xl font-black text-primary tracking-tighter uppercase italic">Finding Nearest Driver...</p>
-                   <p className="text-[9px] text-slate-500 font-black uppercase tracking-[0.3em] animate-pulse">Request Sent</p>
+                   <p className="text-xl font-black text-primary uppercase italic tracking-tighter">Locating Fleet...</p>
+                   <p className="text-[9px] text-slate-500 font-black uppercase tracking-[0.3em] animate-pulse">Request Transmitting</p>
                  </div>
               </div>
             ) : (
+              /* Active Trip View (Mission Control) */
               <div className="space-y-8 animate-in slide-in-from-bottom-8">
-                {/* Status HUD */}
                 <Card className="bg-primary/10 border-primary/20 rounded-[2rem] overflow-hidden">
                   <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-3">
                         <div className="bg-primary p-2 rounded-lg">
                           <Car className="h-5 w-5 text-white" />
                         </div>
                         <div>
-                          <p className="text-[9px] font-black uppercase text-slate-500">Ride Status</p>
+                          <p className="text-[9px] font-black uppercase text-slate-500">Mission Type</p>
                           <p className="text-lg font-black text-primary uppercase italic">
-                            {status === 'accepted' && "Driver Accepted"}
-                            {status === 'arriving' && "Driver Coming"}
+                            {status === 'accepted' && "Matched"}
+                            {status === 'arriving' && "Approaching"}
                             {status === 'active' && "Mission Active"}
-                            {status === 'completed' && "Arrived"}
+                            {status === 'completed' && "Success"}
                           </p>
                         </div>
                       </div>
                       <Badge className="bg-emerald-500/20 text-emerald-500 border-none font-black px-3 py-1">
-                        {status === 'active' ? `${progress}%` : "LIVE"}
+                        {status === 'active' ? `${progress}%` : "SYNCED"}
                       </Badge>
                     </div>
                     
-                    {/* Visual Progress Steps for Passenger */}
-                    <div className="flex justify-between items-center px-2 py-4">
+                    {/* Status Tracker */}
+                    <div className="flex justify-between items-center px-2 py-2">
                       {[
-                        { id: 'requesting', label: 'Sent', icon: Check },
-                        { id: 'accepted', label: 'Accepted', icon: User },
-                        { id: 'arriving', label: 'Coming', icon: Clock },
-                        { id: 'active', label: 'Ride', icon: Car },
-                        { id: 'completed', label: 'End', icon: CheckCircle2 }
+                        { id: 'accepted', icon: User, label: 'Matched' },
+                        { id: 'arriving', icon: Clock, label: 'Coming' },
+                        { id: 'active', icon: Navigation, label: 'Transit' },
+                        { id: 'completed', icon: CheckCircle2, label: 'Success' }
                       ].map((step, i, arr) => {
                         const isDone = arr.findIndex(s => s.id === status) >= i || status === 'completed';
                         return (
                           <div key={step.id} className="flex flex-col items-center gap-2 relative">
                              <div className={cn(
-                               "w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 border-2",
-                               isDone ? "bg-primary border-primary text-white" : "bg-transparent border-white/10 text-slate-600"
+                               "w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 border-2 z-10",
+                               isDone ? "bg-primary border-primary text-white" : "bg-slate-900 border-white/10 text-slate-600"
                              )}>
                                <step.icon className="h-4 w-4" />
                              </div>
@@ -431,45 +441,45 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
 
-                {/* Ride Info Card */}
+                {/* Target Information Card */}
                 <div className="bg-white/5 rounded-[2.5rem] p-8 border border-white/5 space-y-6">
                    <div className="flex items-center justify-between">
                      <div className="flex items-center gap-4">
                        <div className="w-12 h-12 rounded-2xl bg-slate-800 overflow-hidden relative">
-                          <Image src={`https://picsum.photos/seed/${status}/100/100`} alt="Avatar" fill className="object-cover" />
+                          <Image src={`https://picsum.photos/seed/${activeRide?.id}/100/100`} alt="Avatar" fill className="object-cover" />
                        </div>
                        <div>
-                         <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Your Captain</p>
-                         <p className="text-lg font-black">{activeRide?.driverName || "Eric Partner"}</p>
+                         <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">{isRider ? 'Passenger' : 'Commander'}</p>
+                         <p className="text-lg font-black">{isRider ? activeRide?.customerName : (activeRide?.driverName || "Eric P.")}</p>
                        </div>
                      </div>
                      <div className="text-right">
-                        <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Total Fare</p>
+                        <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Est. Fare</p>
                         <p className="text-xl font-black text-secondary italic">{activeRide?.fare}</p>
                      </div>
                    </div>
 
                    <div className="space-y-4 pt-4 border-t border-white/5">
                      <div className="flex items-start gap-4">
-                        <div className="w-2 h-2 rounded-full bg-primary mt-2 shadow-[0_0_10px_rgba(40,65,189,1)]" />
+                        <div className="w-2 h-2 rounded-full bg-primary mt-2" />
                         <div>
-                          <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">From</p>
-                          <p className="font-bold text-white truncate max-w-[200px]">{activeRide?.pickup}</p>
+                          <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Origins</p>
+                          <p className="font-bold text-white text-sm">{activeRide?.pickup}</p>
                         </div>
                      </div>
                      <div className="flex items-start gap-4">
                         <MapPin className="h-4 w-4 text-secondary mt-1" />
                         <div>
-                          <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">To</p>
-                          <p className="font-bold text-white truncate max-w-[200px]">{activeRide?.destination}</p>
+                          <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Target Destination</p>
+                          <p className="font-bold text-white text-sm">{activeRide?.destination}</p>
                         </div>
                      </div>
                    </div>
 
                    {status === 'active' && (
-                     <div className="space-y-2 pt-4 border-t border-white/5">
-                        <div className="flex justify-between text-[10px] font-black text-slate-500 uppercase">
-                          <span>Progress</span>
+                     <div className="space-y-3 pt-4 border-t border-white/5">
+                        <div className="flex justify-between text-[10px] font-black uppercase">
+                          <span className="text-slate-500">Transit Progress</span>
                           <span className="text-primary">{progress}%</span>
                         </div>
                         <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
@@ -480,18 +490,18 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 font-black uppercase text-[10px] tracking-widest">
+                  <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 text-white font-black">
                     <ShieldCheck className="mr-2 h-4 w-4 text-emerald-500" /> SOS HELP
                   </Button>
                   <Button 
                     className={cn(
-                      "h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest",
+                      "h-14 rounded-2xl font-black uppercase tracking-widest",
                       status === 'completed' ? "bg-emerald-500 hover:bg-emerald-600" : "bg-slate-700 opacity-50 cursor-not-allowed"
                     )} 
                     onClick={status === 'completed' ? resetTrip : undefined}
                     disabled={status !== 'completed'}
                   >
-                    <CheckCircle2 className="mr-2 h-4 w-4" /> COMPLETE
+                    COMPLETE MISSION
                   </Button>
                 </div>
               </div>
