@@ -3,8 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
-import { Navigation, MapPin, Compass, AlertCircle } from "lucide-react";
+import { Navigation, MapPin, AlertCircle, Compass } from "lucide-react";
 import { cn } from "@/frontend/lib/utils";
+import Image from "next/image";
 
 const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const DEFAULT_CENTER = { lat: -1.9441, lng: 30.0619 }; // Kigali
@@ -22,7 +23,7 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
   }, []);
 
   if (!mounted) {
-    return <div className="w-full h-full bg-slate-900 animate-pulse" />;
+    return <div className="w-full h-full bg-slate-950 animate-pulse" />;
   }
 
   if (!isSystemActive) {
@@ -42,11 +43,24 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
     );
   }
 
+  // If no API key, show a high-quality mock map background with a placeholder image
   if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE") {
     return (
-      <div className="relative w-full h-full bg-[#070b14] flex flex-col items-center justify-center p-8 text-center overflow-hidden">
-        {/* Background Grid Style */}
-        <div className="absolute inset-0 opacity-10" 
+      <div className="relative w-full h-full bg-[#070b14] flex items-center justify-center overflow-hidden">
+        {/* Mock Map Background Image */}
+        <div className="absolute inset-0 z-0">
+          <Image 
+            src="https://picsum.photos/seed/kigalimap/1200/800" 
+            alt="Mock Map" 
+            fill 
+            className="object-cover opacity-20 grayscale brightness-50"
+            data-ai-hint="city map"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-transparent to-[#070b14]/50" />
+        </div>
+
+        {/* Radar/Grid Overlay */}
+        <div className="absolute inset-0 opacity-10 z-1" 
           style={{ 
             backgroundImage: `radial-gradient(circle at 2px 2px, #3b82f6 1px, transparent 0)`,
             backgroundSize: '40px 40px' 
@@ -54,15 +68,15 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
         />
         
         {/* Centered Glass Card */}
-        <div className="relative z-10 bg-slate-900/40 backdrop-blur-3xl p-10 py-16 rounded-[3rem] border border-white/5 shadow-[0_0_100px_rgba(0,0,0,0.5)] max-w-md w-full">
+        <div className="relative z-10 bg-slate-900/60 backdrop-blur-3xl p-10 py-16 rounded-[3rem] border border-white/5 shadow-[0_0_100px_rgba(0,0,0,0.8)] max-w-md w-full mx-4">
           <div className="w-20 h-20 bg-primary/20 rounded-3xl flex items-center justify-center mx-auto mb-10 rotate-12 shadow-2xl shadow-primary/20">
             <Navigation className="h-10 w-10 text-primary animate-pulse" />
           </div>
-          <h3 className="text-3xl font-black text-white tracking-tighter mb-4">
-            {destination ? `Tracking to: ${destination}` : 'Ready for Dispatch'}
+          <h3 className="text-3xl font-black text-white text-center tracking-tighter mb-4">
+            {destination ? `Tracking: ${destination}` : 'Ready for Dispatch'}
           </h3>
-          <p className="text-slate-500 text-sm leading-relaxed font-medium mb-12">
-            Google Maps is initializing. Enter your API Key in .env to enable real-time satellite tracking and street view.
+          <p className="text-slate-500 text-center text-sm leading-relaxed font-medium mb-12">
+            Terminal stands ready. Connect Google Maps API in .env for real-time satellite tracking and street intelligence.
           </p>
           
           {/* Progress Visual */}
@@ -86,9 +100,15 @@ export function MockMap({ destination, isSystemActive = true }: MockMapProps) {
           </div>
         </div>
 
-        {/* Decorative Floating Marker */}
-        <div className="absolute top-1/3 right-1/4 animate-bounce opacity-20 hidden md:block">
-          <MapPin className="h-16 w-16 text-primary" />
+        {/* Animated HUD Elements */}
+        <div className="absolute bottom-10 right-10 z-10 hidden md:block">
+          <div className="flex items-center gap-4 bg-white/5 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+            <Compass className="h-6 w-6 text-primary animate-spin-slow" />
+            <div className="text-[10px] font-black uppercase tracking-[0.2em] text-white">
+              <p className="opacity-50">Signal Strength</p>
+              <p className="text-emerald-400">Optimal 100%</p>
+            </div>
+          </div>
         </div>
       </div>
     );
